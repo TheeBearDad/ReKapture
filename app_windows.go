@@ -28,7 +28,7 @@ import (
 //go:embed ui/index.html
 var indexHTML string
 
-const appVersion = "2.9.0"
+const appVersion = "2.10.0"
 
 const (
 	wmClose     = 0x0010

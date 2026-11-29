@@ -98,6 +98,8 @@ type Settings struct {
 
 	// Games: what ReKapture has detected, and the user's corrections.
 	Games []GameRule `json:"games"`
+	// Programs ReKapture never captures.
+	BlockedApps []BlockedApp `json:"blockedApps"`
 
 	// Appearance
 	Accent string `json:"accent"` // #RRGGBB
@@ -116,6 +118,58 @@ type Settings struct {
 
 // GameRule is one program in the games list. Detected games are added
 // automatically; the user can mark any program as a game or not a game.
+// BlockedApp is a program ReKapture never captures: while it's the window
+// in front (or the chosen capture window), capture stops.
+type BlockedApp struct {
+	Exe  string `json:"exe"`  // e.g. "1Password.exe"
+	Name string `json:"name"` // e.g. "1Password"
+}
+
+const maxBlocked = 60
+
+// normalizeBlocked trims, adds a missing ".exe", names unnamed entries and
+// drops duplicates, keeping the first.
+func normalizeBlocked(l []BlockedApp) []BlockedApp {
+	out := []BlockedApp{}
+	seen := map[string]bool{}
+	for _, b := range l {
+		exe := strings.TrimSpace(filepath.Base(strings.ReplaceAll(strings.TrimSpace(b.Exe), "\\", "/")))
+		if exe == "" || exe == "." || exe == "/" {
+			continue
+		}
+		if !strings.Contains(exe, ".") {
+			exe += ".exe"
+		}
+		key := strings.ToLower(exe)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		name := strings.TrimSpace(b.Name)
+		if name == "" {
+			name = strings.TrimSuffix(exe, filepath.Ext(exe))
+		}
+		out = append(out, BlockedApp{Exe: exe, Name: name})
+		if len(out) == maxBlocked {
+			break
+		}
+	}
+	return out
+}
+
+// BlockedBy returns the name of the blocked app an exe belongs to, or "".
+func BlockedBy(exe string, l []BlockedApp) string {
+	if exe == "" {
+		return ""
+	}
+	for _, b := range l {
+		if strings.EqualFold(b.Exe, exe) {
+			return b.Name
+		}
+	}
+	return ""
+}
+
 type GameRule struct {
 	Exe    string `json:"exe"`    // e.g. "Cyberpunk2077.exe"
 	Name   string `json:"name"`   // e.g. "Cyberpunk 2077"
@@ -242,6 +296,7 @@ func (s *Settings) Normalize(def Settings) {
 	s.DiscordAudio = oneOf(s.DiscordAudio, []string{"separate", "mix", "exclude"}, def.DiscordAudio)
 	s.ReplayWhen = oneOf(s.ReplayWhen, []string{"always", "games"}, "always")
 	s.Games = normalizeGames(s.Games)
+	s.BlockedApps = normalizeBlocked(s.BlockedApps)
 	s.AudioKbps = clamp(s.AudioKbps, 64, 320)
 	s.ReplaySeconds = clamp(s.ReplaySeconds, 10, 1200)
 	if strings.TrimSpace(s.OutputDir) == "" {

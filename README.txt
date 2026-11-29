@@ -1,5 +1,5 @@
-ReKapture 2.9
-=============
+ReKapture 2.10
+==============
 
 Instant Replay and screen recording for NVIDIA GPUs, with every setting
 unlocked. Video is captured with Windows' own capture API and encoded on
@@ -22,7 +22,7 @@ INSTALL
 There are two ways to use ReKapture. Pick one.
 
 Installer (recommended)
-1. Run ReKapture-Setup-2.9.0.exe.
+1. Run ReKapture-Setup-2.10.0.exe.
 2. Windows may show "Windows protected your PC" because ReKapture isn't
    code-signed. Click "More info", then "Run anyway".
 3. Follow the steps. ReKapture installs to C:\Program Files (x86)\ReKapture
@@ -189,6 +189,16 @@ Screenshots
   sent as a high-quality JPG.
 - With HDR turned on in Windows, screenshots are saved in standard (SDR)
   color, so very bright highlights can look flatter than on screen.
+
+Blocked apps
+- Under "Video" -> Blocked apps, list programs ReKapture must never capture
+  (a password manager, banking, messages...). Pick a running program or
+  type its file name, like 1Password.exe.
+- While a blocked app is the window in front, capture stops completely:
+  Instant Replay pauses and throws away what it had, a recording is saved
+  and stopped (ending a moment before the app came up), and saving and
+  screenshots wait. It all starts again when you switch away.
+- A blocked program is never followed as a game or captured as a window.
 
 Quick bar (on-screen buttons)
 - Turn it on under "Shortcuts & overlay" -> Quick bar. It's a small bar with

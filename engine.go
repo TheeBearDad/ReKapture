@@ -59,9 +59,10 @@ type Status struct {
 	Error         string  `json:"error"`
 	Video         string  `json:"video"`
 	Source        string  `json:"source"`
-	Game          string  `json:"game"`  // the game being followed, if any
-	Clips         []Clip  `json:"clips"` // newest replays and recordings
-	Shots         []Clip  `json:"shots"` // newest screenshots
+	Game          string  `json:"game"`              // the game being followed, if any
+	Clips         []Clip  `json:"clips"`             // newest replays and recordings
+	Shots         []Clip  `json:"shots"`             // newest screenshots
+	Blocked       string  `json:"blocked,omitempty"` // blocked app pausing capture
 }
 
 type Engine struct {
@@ -93,7 +94,8 @@ type Engine struct {
 	failures  int
 
 	finalizing int
-	shooting   bool // a screenshot is being taken
+	shooting   bool   // a screenshot is being taken
+	blocked    string // blocked app in front (capture paused), or ""
 	msg        string
 	errMsg     string
 	clips      []Clip
@@ -232,6 +234,9 @@ func (e *Engine) Status() Status {
 	case e.recording:
 		st.State = "recording"
 		st.RecordSeconds = int(time.Since(e.recStart).Seconds())
+	case e.blockedLocked() != "":
+		st.State = "paused" // a blocked app is on screen
+		st.Blocked = e.blockedLocked()
 	case e.running && e.replayOn:
 		st.State = "buffering"
 	case (e.replayOn || e.recording) && strings.HasPrefix(e.errMsg, "Waiting"):
@@ -283,6 +288,7 @@ func (e *Engine) loop() {
 		case <-kickCh:
 		}
 		e.tick++
+		e.checkBlocked()
 		if e.tick%2 == 0 {
 			e.sampleGame()
 		}
@@ -322,11 +328,62 @@ func (e *Engine) loop() {
 
 // wantPipelineLocked: should capture be running right now?
 func (e *Engine) wantPipelineLocked() bool {
+	if e.blockedLocked() != "" {
+		return false // a blocked app is in front, or is the window to capture
+	}
 	if e.recording {
 		return true
 	}
 	return e.replayOn && (e.settings.ReplayWhen != "games" || e.game != nil)
 }
+
+// blockedLocked names the blocked app that stops capture right now: the
+// one in front, or the window ReKapture would capture.
+func (e *Engine) blockedLocked() string {
+	if e.blocked != "" {
+		return e.blocked
+	}
+	if eff := e.effectiveLocked(e.settings); eff.CaptureMode == "window" {
+		return BlockedBy(eff.WindowExe, e.settings.BlockedApps)
+	}
+	return ""
+}
+
+// checkBlocked pauses capture while a blocked app is the window in front,
+// and lets it resume when you switch away. A running recording is saved,
+// ending a moment before the app appeared.
+func (e *Engine) checkBlocked() {
+	s := e.Settings()
+	name := ""
+	if len(s.BlockedApps) > 0 {
+		name = BlockedBy(e.plat.ForegroundApp().Exe, s.BlockedApps)
+	}
+	e.mu.Lock()
+	old := e.blocked
+	e.blocked = name
+	rec, on := e.recording, e.replayOn
+	e.mu.Unlock()
+	if name == old {
+		return
+	}
+	if name != "" {
+		log.Printf("capture paused: blocked app %s is in front", name)
+		if rec {
+			e.stopRecording(blockedTrimSeconds)
+		} else if on {
+			e.plat.Notify("info", "Capture paused", name+" is on screen")
+		}
+	} else {
+		log.Printf("capture resumed: %s is no longer in front", old)
+	}
+	e.kick()
+	e.push()
+}
+
+// blockedTrimSeconds is cut from the end of a recording stopped because a
+// blocked app came to the front: it's checked twice a second, so the last
+// moment may already show it.
+const blockedTrimSeconds = 1.0
 
 // effectiveLocked turns "Automatic" capture into a concrete source: the
 // game's window (or its monitor), or the chosen monitor when no game runs.
@@ -374,6 +431,9 @@ func (e *Engine) sampleGame() {
 	s := e.Settings()
 	app := e.plat.ForegroundApp()
 	isGame, name := ClassifyGame(app, s.Games)
+	if BlockedBy(app.Exe, s.BlockedApps) != "" {
+		isGame = false // never follow a blocked app
+	}
 	stopped, started := e.tracker.Step(app, isGame, name, e.plat.ProcessAlive)
 	cur := e.tracker.Current()
 	e.mu.Lock()
@@ -660,6 +720,11 @@ func (e *Engine) waitCoverage(buf *Buffer, t float64, exited chan struct{}) {
 // SaveReplay writes the last N seconds to a file.
 func (e *Engine) SaveReplay() {
 	e.mu.Lock()
+	if b := e.blockedLocked(); b != "" {
+		e.mu.Unlock()
+		e.plat.Notify("info", "Capture is paused", b+" is on screen")
+		return
+	}
 	if !e.running || !e.replayOn {
 		on := e.replayOn
 		standby := on && !e.wantPipelineLocked()
@@ -708,6 +773,11 @@ func (e *Engine) ToggleRecording() {
 func (e *Engine) StartRecording() {
 	name := e.clipName()
 	e.mu.Lock()
+	if b := e.blockedLocked(); b != "" {
+		e.mu.Unlock()
+		e.plat.Notify("info", "Can't record right now", b+" is on screen")
+		return
+	}
 	if e.recording {
 		e.mu.Unlock()
 		return
@@ -731,7 +801,10 @@ func (e *Engine) StartRecording() {
 	e.push()
 }
 
-func (e *Engine) StopRecording() {
+func (e *Engine) StopRecording() { e.stopRecording(0) }
+
+// stopRecording saves the recording, leaving out its last trim seconds.
+func (e *Engine) stopRecording(trim float64) {
 	e.mu.Lock()
 	if !e.recording {
 		e.mu.Unlock()
@@ -745,8 +818,11 @@ func (e *Engine) StopRecording() {
 	stopT := -1.0
 	if running {
 		stopT = e.streamNow()
+		if trim > 0 && stopT-trim > start+1 {
+			stopT -= trim
+		}
 	}
-	keepRunning := running && e.replayOn && (e.settings.ReplayWhen != "games" || e.game != nil)
+	keepRunning := running && e.replayOn && (e.settings.ReplayWhen != "games" || e.game != nil) && e.blockedLocked() == ""
 	e.finalizing++
 	e.mu.Unlock()
 	e.plat.Notify("busy", "Saving recording…", "")

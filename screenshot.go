@@ -71,6 +71,11 @@ func (e *Engine) Screenshot() {
 		e.mu.Unlock()
 		return
 	}
+	if b := e.blockedLocked(); b != "" {
+		e.mu.Unlock()
+		e.plat.Notify("info", "Screenshot skipped", b+" is on screen")
+		return
+	}
 	e.shooting = true
 	s := e.settings
 	e.mu.Unlock()

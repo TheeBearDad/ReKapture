@@ -57,6 +57,7 @@ h2{font:600 16px/1.2 var(--fc);margin:0 0 3px;letter-spacing:.2px}
 .state.buffering{color:var(--green-hi);background:var(--green-wash)} .state.buffering i{background:var(--green);box-shadow:0 0 0 4px var(--green-ring)}
 .state.recording{color:#ff8a8d;background:rgba(229,72,77,.14)} .state.recording i{background:var(--red);animation:pulse 1.2s infinite}
 .state.standby i{background:transparent;box-shadow:inset 0 0 0 2px var(--green)}
+.state.paused{color:#C9CED3} .state.paused i{background:transparent;box-shadow:inset 0 0 0 2px #C9CED3}
 .state.error,.state.waiting{color:var(--amber);background:rgba(242,169,59,.12)} .state.error i,.state.waiting i{background:var(--amber)}
 @keyframes pulse{50%{opacity:.35}}
 .hero-spec{margin-left:auto;color:var(--muted);font:14px var(--fc);text-align:right}
@@ -286,6 +287,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(-
 .dockbar .grip i{width:calc(var(--b)*.1);height:calc(var(--b)*.1);border-radius:50%;background:#969CA2}
 .dockbar .trk{grid-column:2/5;height:max(3px,calc(var(--b)/12));border-radius:9px;background:#303438;overflow:hidden}
 .dockbar .trk i{display:block;height:100%;border-radius:9px}
+#blockAddIn{flex:1;min-width:0;max-width:360px}
 .howto{margin:0;padding-left:18px;color:var(--muted);font:13.5px/1.55 var(--fc)}
 .howto b{color:var(--text);font-weight:600}
 .note.warn{margin:0;padding:9px 12px;border-radius:6px;background:rgba(242,169,59,.1);border:1px solid rgba(242,169,59,.35);color:#F2C27B;font:13px/1.45 var(--fc)}
@@ -401,6 +403,21 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(-
           <div class="row" data-show="s.captureMode==='window'"><select id="winSel" data-k="windowExe" aria-label="Window"></select><button class="btn small" id="refreshWin">Refresh list</button></div>
           <p class="hint" data-show="s.captureMode==='window'">Pick the game while it's running. ReKapture finds it again by program name next time you launch it.</p>
           <div class="toggle-row"><div>Show the mouse cursor</div><button class="switch" role="switch" data-k="showCursor" aria-label="Show the mouse cursor"></button></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div><h2>Blocked apps</h2><p class="sub">ReKapture never captures these. While one is the window in front, capture stops completely, and it starts again when you switch away.</p></div>
+        <div class="ctl">
+          <div class="hooks" id="blocked"></div>
+          <div class="row"><select id="blockAddSel" aria-label="Running program to block"></select><button class="btn small" id="blockAdd">Block</button></div>
+          <div class="row"><input type="text" id="blockAddIn" placeholder="Or type a program, like 1Password.exe" aria-label="Program file name to block" spellcheck="false" autocomplete="off"><button class="btn small" id="blockAddType">Block</button></div>
+          <ul class="howto">
+            <li>Instant Replay pauses and throws away what it had, so nothing from before ends up next to the blocked app.</li>
+            <li>A recording is saved and stopped, ending a moment before the app came up.</li>
+            <li>Saving, recording and screenshots wait until you switch away.</li>
+          </ul>
+          <p class="hint">Good for password managers, banking, messages, or anything you never want in a clip.</p>
         </div>
       </div>
 
@@ -817,7 +834,7 @@ if(!native){
   window.glPadRecord=async fam=>{ if(!fam) return; const seq=fam==="xbox"?[["View"],["View","Menu"]]:[["Create"],["Create","Options"]];
     seq.forEach((b,i)=>setTimeout(()=>window.__glPadLive({family:fam,buttons:b,done:false}),300+i*300)); setTimeout(()=>window.__glPadLive({family:fam,buttons:seq[1],done:true}),1100); };
   window.glPreviewIndicator=async k=>flash("Shown in the "+({tl:"top left",tr:"top right",bl:"bottom left",br:"bottom right"}[S.overlayCorner])+" corner for "+S.overlaySeconds+" s");
-  const mk=(o)=>Object.assign({padEnabled:true,padHold:false,padXbox:{save:["View","Menu"],record:[],toggle:[],shot:[]},padPS:{save:["Create","Options"],record:["L1","Touchpad"],toggle:[],shot:["Touchpad","Options"]},dockEnabled:true,dockCorner:"br",dockX:1,dockY:1,dockIdleOpacity:0,dockHoverOpacity:95,dockSize:"medium",dockHideAntiCheat:true,dockPinned:false,screenshotFormat:"png",screenshotDir:"C:\\Users\\Tyler\\Pictures\\Screenshots",shotIconColor:"#0A72F0",shotIconOpacity:90,hotkeyShot:{mods:5,key:112},overlayStyle:"icons",overlaySeconds:3,overlaySize:"medium",replayIconColor:"#76B900",replayIconOpacity:90,recDotColor:"#E5484D",recDotOpacity:90,captureMode:"auto",autoTarget:"window",discordAudio:"separate",replayWhen:"always",autoUpdate:true,games:[{exe:"Cyberpunk2077.exe",name:"Cyberpunk 2077",isGame:true},{exe:"cs2.exe",name:"Counter-Strike 2",isGame:true},{exe:"Photos.exe",name:"Photos",isGame:false}],monitorId:"\\\\.\\DISPLAY1",windowExe:"",showCursor:true,resolution:"native",customWidth:1920,customHeight:1080,aspect:"source",aspectFit:"fit",fps:60,codec:"h264",rateControl:"vbr",bitrateMbps:50,cq:23,preset:5,container:"mp4",systemAudio:true,systemDeviceId:"",mic:true,micDeviceId:"",audioTracks:"both",audioKbps:192,replayEnabled:true,replaySeconds:120,outputDir:"C:\\Users\\Tyler\\Videos\\ReKapture",folderPerGame:true,hotkeySave:{mods:5,key:121},hotkeyRecord:{mods:5,key:120},hotkeyToggle:{mods:5,key:88},overlayToasts:true,overlayRec:true,overlayCorner:"tr",startWithWindows:false,startMinimized:false,accent:"#76B900",discordMB:20,shareGameName:true,webhooks:[],clipboardMB:20,shareMode:"copy"},o);
+  const mk=(o)=>Object.assign({padEnabled:true,padHold:false,padXbox:{save:["View","Menu"],record:[],toggle:[],shot:[]},padPS:{save:["Create","Options"],record:["L1","Touchpad"],toggle:[],shot:["Touchpad","Options"]},blockedApps:[{exe:"1Password.exe",name:"1Password"},{exe:"Signal.exe",name:"Signal"}],dockEnabled:true,dockCorner:"br",dockX:1,dockY:1,dockIdleOpacity:0,dockHoverOpacity:95,dockSize:"medium",dockHideAntiCheat:true,dockPinned:false,screenshotFormat:"png",screenshotDir:"C:\\Users\\Tyler\\Pictures\\Screenshots",shotIconColor:"#0A72F0",shotIconOpacity:90,hotkeyShot:{mods:5,key:112},overlayStyle:"icons",overlaySeconds:3,overlaySize:"medium",replayIconColor:"#76B900",replayIconOpacity:90,recDotColor:"#E5484D",recDotOpacity:90,captureMode:"auto",autoTarget:"window",discordAudio:"separate",replayWhen:"always",autoUpdate:true,games:[{exe:"Cyberpunk2077.exe",name:"Cyberpunk 2077",isGame:true},{exe:"cs2.exe",name:"Counter-Strike 2",isGame:true},{exe:"Photos.exe",name:"Photos",isGame:false}],monitorId:"\\\\.\\DISPLAY1",windowExe:"",showCursor:true,resolution:"native",customWidth:1920,customHeight:1080,aspect:"source",aspectFit:"fit",fps:60,codec:"h264",rateControl:"vbr",bitrateMbps:50,cq:23,preset:5,container:"mp4",systemAudio:true,systemDeviceId:"",mic:true,micDeviceId:"",audioTracks:"both",audioKbps:192,replayEnabled:true,replaySeconds:120,outputDir:"C:\\Users\\Tyler\\Videos\\ReKapture",folderPerGame:true,hotkeySave:{mods:5,key:121},hotkeyRecord:{mods:5,key:120},hotkeyToggle:{mods:5,key:88},overlayToasts:true,overlayRec:true,overlayCorner:"tr",startWithWindows:false,startMinimized:false,accent:"#76B900",discordMB:20,shareGameName:true,webhooks:[],clipboardMB:20,shareMode:"copy"},o);
   const mock={settings:mk({}),gpu:"NVIDIA GeForce RTX 5080",version:"1.0.0",pads:["Xbox controller","DualSense (Bluetooth)"],nvenc:{checked:true,h264:true,hevc:true,av1:true},
     monitors:[{id:"\\\\.\\DISPLAY1",name:"Display 1 — 2560×1440 @ 240 Hz (main)",width:2560,height:1440},{id:"\\\\.\\DISPLAY2",name:"Display 2 — 1920×1080 @ 60 Hz",width:1920,height:1080}],
     windows:[{exe:"cs2.exe",title:"Counter-Strike 2"},{exe:"FortniteClient-Win64-Shipping.exe",title:"Fortnite"}],
@@ -889,6 +906,8 @@ function renderSources(){
   fillSelect($("#monAutoSel"),MONS.map(m=>({id:m.id,name:m.name})),S.monitorId,"Main display");
   const known=new Set((S.games||[]).map(g=>g.exe.toLowerCase()));
   fillSelect($("#gameAddSel"),WINS.filter(w=>!known.has(w.exe.toLowerCase())).map(w=>({id:w.exe,name:`${w.title}  (${w.exe})`})),"",WINS.length?"Choose a running program…":"No windows found");
+  const blocked=new Set((S.blockedApps||[]).map(b=>b.exe.toLowerCase()));
+  fillSelect($("#blockAddSel"),WINS.filter(w=>!blocked.has(w.exe.toLowerCase())).map(w=>({id:w.exe,name:`${w.title}  (${w.exe})`})),"",WINS.length?"Choose a running program…":"No windows found");
   fillSelect($("#winSel"),WINS.map(w=>({id:w.exe,name:`${w.title}  (${w.exe})`})),S.windowExe,WINS.length?"Choose a window…":"No windows found");
   fillSelect($("#outSel"),OUTS,S.systemDeviceId,"Default output device");
   fillSelect($("#inSel"),INS,S.micDeviceId,"Default microphone");
@@ -903,6 +922,20 @@ function trackHint(src){
   return {both:`Track 1 has ${names} together, so it plays right anywhere. Then ${own}.`,
     mixed:`${names[0].toUpperCase()+names.slice(1)} are mixed into one track.`,
     separate:`Each has its own track: ${src.map((n,i)=>`track ${i+1} is ${n}`).join(", ")}. Some players only play track 1.`}[S.audioTracks];
+}
+function renderBlocked(){
+  const list=S.blockedApps||[], box=$("#blocked"); if(!box) return;
+  box.innerHTML = list.length? list.map((b,i)=>`<div class="hook game"><div style="min-width:0"><b>${esc(b.name)}</b><span>${esc(b.exe)}</span></div>
+      <button class="btn small" data-brm="${i}" aria-label="Unblock ${esc(b.name)}">Unblock</button></div>`).join("")
+    : '<p class="hint">No blocked apps.</p>';
+}
+function addBlocked(exe,name){
+  exe=(exe||"").trim().replace(/^.*[\\/]/,""); if(!exe) return;
+  if(!/\.[a-z0-9]+$/i.test(exe)) exe+=".exe";
+  const l=S.blockedApps||[];
+  if(l.some(b=>b.exe.toLowerCase()===exe.toLowerCase())){ flash(`${exe} is already blocked`); return; }
+  const item={exe,name:(name||exe.replace(/\.exe$/i,"")).trim()};
+  setK("blockedApps",[...l,item]); renderSources(); flash(`${item.name} blocked`);
 }
 function renderGames(){
   const list=S.games||[], box=$("#games"); if(!box) return;
@@ -1011,7 +1044,7 @@ function render(){
   $("#trackHint").textContent = trackHint(src);
   const dh={separate:"Discord gets its own track, and game audio leaves it out. The track is silent while Discord is closed.",mix:"Discord is part of the game audio, like everything else your PC plays.",exclude:"Discord isn't recorded at all, but you still hear it."}[S.discordAudio];
   $("#discordHint").textContent = S.discordAudio==="separate"&&S.audioTracks==="mixed"? "You chose one mixed track under Audio tracks, so Discord is mixed in. Pick Mixed + separate there to give it its own track." : dh+" Needs Windows 10 version 2004 or newer.";
-  renderGames();
+  renderGames(); renderBlocked();
   renderOverlayOpts();
   renderPads();
   let idx=REPLAY_STOPS.indexOf(S.replaySeconds); if(idx<0) idx=REPLAY_STOPS.findIndex(x=>x>=S.replaySeconds); if(idx<0) idx=REPLAY_STOPS.length-1;
@@ -1063,6 +1096,11 @@ $("#games").addEventListener("click",e=>{
   if(b.dataset.gi!==undefined){ const g=l[+b.dataset.gi]; g.isGame=b.dataset.gv==="1"; setK("games",l); flash(g.isGame? `${g.name} counts as a game` : `${g.name} won't be treated as a game`); }
   else if(b.dataset.grm!==undefined){ const g=l.splice(+b.dataset.grm,1)[0]; setK("games",l); flash("Removed "+g.name); }
 });
+$("#blocked").addEventListener("click",e=>{ const b=e.target.closest("[data-brm]"); if(!b) return;
+  const l=(S.blockedApps||[]).slice(), r=l.splice(+b.dataset.brm,1)[0]; setK("blockedApps",l); renderSources(); flash(r.name+" unblocked"); });
+$("#blockAdd").onclick=()=>{ const exe=$("#blockAddSel").value; if(!exe) return; const w=WINS.find(x=>x.exe===exe); addBlocked(exe); }; // named after the program, not its window title (titles can be private)
+$("#blockAddType").onclick=()=>{ addBlocked($("#blockAddIn").value); $("#blockAddIn").value=""; };
+$("#blockAddIn").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#blockAddType").click(); } });
 $("#gameAdd").onclick=()=>{ const exe=$("#gameAddSel").value; if(!exe) return; const w=WINS.find(x=>x.exe===exe);
   const l=[{exe,name:(w&&w.title)||exe.replace(/\.exe$/i,""),isGame:true},...(S.games||[])]; setK("games",l); renderSources(); flash(`${l[0].name} added`); };
 /* ---------- updates ---------- */
@@ -1165,7 +1203,7 @@ document.addEventListener("keydown",e=>{
 },true);
 
 /* ---------- status ---------- */
-const STATE_TEXT={off:"Off",standby:"Waiting for a game",starting:"Starting…",buffering:"Instant Replay on",recording:"Recording",waiting:"Waiting",error:"Needs attention"};
+const STATE_TEXT={off:"Off",standby:"Waiting for a game",paused:"Paused",starting:"Starting…",buffering:"Instant Replay on",recording:"Recording",waiting:"Waiting",error:"Needs attention"};
 function buildStrip(){ const s=$("#strip"); s.innerHTML=""; for(let i=0;i<60;i++) s.appendChild(document.createElement("span")); }
 function renderStatus(st){
   ST=st||ST;
@@ -1178,6 +1216,7 @@ function renderStatus(st){
   strip.classList.toggle("off",!ST.replayOn);
   cells.forEach((c,i)=>c.classList.toggle("f", i>=n-filled));
   if(!ST.replayOn){ $("#bufLeft").textContent = ST.recording? "Instant Replay is off. Recording only." : "Instant Replay is off"; $("#bufRight").textContent=""; }
+  else if(state==="paused"){ $("#bufLeft").textContent=`Capture paused while ${ST.blocked||"a blocked app"} is on screen`; $("#bufRight").textContent="Blocked apps are set on the Video page"; }
   else if(state==="standby"){ $("#bufLeft").textContent="Instant Replay starts when you open a game"; $("#bufRight").textContent=""; }
   else if(state==="buffering"||state==="recording"){ $("#bufLeft").innerHTML=`<b>${dur(have)}</b> of ${dur(total)} ready to save`; $("#bufRight").textContent=ST.game? "Following "+ST.game : (ST.source||""); }
   else { $("#bufLeft").textContent = state==="waiting"? (ST.error||"Waiting…") : "Starting capture…"; $("#bufRight").textContent=""; }
