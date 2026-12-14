@@ -107,11 +107,14 @@ type Engine struct {
 	encTest    []string
 
 	// game following
-	tracker    GameTracker
-	game       *ActiveGame // copy of tracker.Current(), under mu
-	srcKey     string      // what the running pipeline captures
-	tick       int
-	onSettings func(Settings) // the engine changed settings (a game was added to the list)
+	tracker       GameTracker
+	game          *ActiveGame // copy of tracker.Current(), under mu
+	srcKey        string      // what the running pipeline captures
+	tick          int
+	onSettings    func(Settings)     // the engine changed settings (a game was added to the list)
+	onScreen      func(ScreenChange) // the screen changed and the user should pick a resolution
+	displayDirty  bool               // Windows reported a display change
+	pendingScreen *ScreenChange      // a screen change seen before onScreen was set
 }
 
 func NewEngine(p Platform, ffmpeg string, s Settings, onStatus func(Status), onSettings func(Settings)) *Engine {
@@ -143,6 +146,7 @@ func (e *Engine) Apply(s Settings) error {
 	e.mu.Lock()
 	old := e.settings
 	s.ReplayEnabled = e.replayOn
+	s.LastScreen = old.LastScreen // the engine keeps track of this one
 	if e.recording && VideoChanged(old, s) {
 		e.mu.Unlock()
 		return errors.New("stop the current recording before changing capture, video or audio settings")
@@ -289,6 +293,7 @@ func (e *Engine) loop() {
 		}
 		e.tick++
 		e.checkBlocked()
+		e.checkDisplay()
 		if e.tick%2 == 0 {
 			e.sampleGame()
 		}
@@ -498,7 +503,15 @@ func (e *Engine) startPipeline() error {
 	if err != nil {
 		return err
 	}
+	if src.Kind == "monitor" && src.Width > 0 && src.Height > 0 && e.noteScreen(src.Width, src.Height) {
+		e.mu.Lock() // a resolution remembered for this screen was applied
+		s = e.effectiveLocked(e.settings)
+		e.mu.Unlock()
+	}
 	g := ComputeGeometry(s, src.Width, src.Height)
+	if g.Capped {
+		log.Printf("video capped to %dx%d: %s can't encode the full size", g.Width, g.Height, codecName(s.Codec))
+	}
 	if err := ValidateGeometry(s, g); err != nil {
 		return err
 	}

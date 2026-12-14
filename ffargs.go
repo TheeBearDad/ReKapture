@@ -24,6 +24,7 @@ type CaptureSource struct {
 // Geometry is the final output canvas and how the source is fitted into it.
 type Geometry struct {
 	Width, Height              int    // 0 = use source size
+	Capped                     bool   // scaled down to the codec's size limit
 	ResizeMode                 string // gfxcapture resize_mode: crop|scale|scale_aspect
 	CropL, CropT, CropR, CropB int
 }
@@ -101,6 +102,15 @@ func ComputeGeometry(s Settings, srcW, srcH int) Geometry {
 		}
 	}
 
+	// NVENC's size limit: H.264 can't go past 4096 pixels on a side (a 2160p
+	// recording of a 21:9 screen would be 5160 wide). Scale down to fit,
+	// keeping the shape, instead of failing to start.
+	if max := MaxEncodeSide(s.Codec); g.Width > max || g.Height > max {
+		f := math.Min(float64(max)/float64(g.Width), float64(max)/float64(g.Height))
+		g.Width, g.Height = even(float64(g.Width)*f), even(float64(g.Height)*f)
+		g.Capped = true
+	}
+
 	if s.AspectFit == "crop" && srcW > 0 && srcH > 0 {
 		if srcAspect > target+0.001 {
 			keep := int(math.Round(float64(srcH) * target))
@@ -127,11 +137,16 @@ func EncoderName(codec string) string {
 }
 
 // ValidateGeometry rejects combinations NVENC cannot encode.
-func ValidateGeometry(s Settings, g Geometry) error {
-	maxW := 8192
-	if s.Codec == "h264" {
-		maxW = 4096
+// MaxEncodeSide is the largest width or height NVENC encodes for a codec.
+func MaxEncodeSide(codec string) int {
+	if codec == "h264" {
+		return 4096
 	}
+	return 8192
+}
+
+func ValidateGeometry(s Settings, g Geometry) error {
+	maxW := MaxEncodeSide(s.Codec)
 	if g.Width > maxW || g.Height > maxW {
 		return fmt.Errorf("%s supports up to %d pixels per side; pick a lower resolution or switch to HEVC/AV1", strings.ToUpper(s.Codec), maxW)
 	}
@@ -283,6 +298,9 @@ func DescribeVideo(s Settings, src CaptureSource) string {
 	res := "source size"
 	if g.Width > 0 && g.Height > 0 {
 		res = fmt.Sprintf("%d×%d", g.Width, g.Height)
+		if g.Capped {
+			res += " (codec limit)"
+		}
 	}
 	rc := fmt.Sprintf("%d Mbps %s", s.BitrateMbps, strings.ToUpper(s.RateControl))
 	if s.RateControl == "cq" {

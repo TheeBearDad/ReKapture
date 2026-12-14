@@ -1,4 +1,4 @@
-ReKapture 2.10
+ReKapture 2.11
 ==============
 
 Instant Replay and screen recording for NVIDIA GPUs, with every setting
@@ -22,7 +22,7 @@ INSTALL
 There are two ways to use ReKapture. Pick one.
 
 Installer (recommended)
-1. Run ReKapture-Setup-2.10.0.exe.
+1. Run ReKapture-Setup-2.11.0.exe.
 2. Windows may show "Windows protected your PC" because ReKapture isn't
    code-signed. Click "More info", then "Run anyway".
 3. Follow the steps. ReKapture installs to C:\Program Files (x86)\ReKapture
@@ -189,6 +189,19 @@ Screenshots
   sent as a high-quality JPG.
 - With HDR turned on in Windows, screenshots are saved in standard (SDR)
   color, so very bright highlights can look flatter than on screen.
+
+Switching screens
+- If you switch between screens (say a 4K TV and a 3440x1440 ultrawide),
+  ReKapture notices and asks once what resolution to record at on the new
+  screen, showing the exact size each choice gives. Tick "Remember for each
+  screen" and it switches on its own from then on, with a short notice.
+- "Don't show this again" turns the question off. Turn it back on in Video,
+  under Resolution, where you can also forget remembered screens.
+- With Native, video already matches each screen, so it only asks when a
+  screen is too big for your codec.
+- A size your codec can't encode no longer stops Instant Replay: it's scaled
+  down to fit instead. H.264 tops out at 4096 pixels on a side, so 2160p on
+  a 3440x1440 ultrawide records at 4096x1714 (HEVC and AV1 go to 8192).
 
 Blocked apps
 - Under "Video" -> Blocked apps, list programs ReKapture must never capture

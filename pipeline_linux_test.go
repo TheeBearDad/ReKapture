@@ -29,12 +29,17 @@ type fakePlatform struct {
 	alive    map[uint32]bool // running processes
 	resolved []Settings      // what each pipeline start asked to capture
 	kinds    map[string]int  // audio sources opened, by kind
+	screen   *CaptureSource  // when set, monitor capture reports this screen
 }
 
 func (f *fakePlatform) ResolveCapture(s Settings) (CaptureSource, error) {
 	f.mu.Lock()
 	f.resolved = append(f.resolved, s)
+	scr := f.screen
 	f.mu.Unlock()
+	if scr != nil && s.CaptureMode == "monitor" {
+		return *scr, nil
+	}
 	return CaptureSource{Kind: "test", Width: 640, Height: 360, Label: "test pattern"}, nil
 }
 func (f *fakePlatform) NewAudio(kind, id string) AudioSource {

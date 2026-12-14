@@ -209,6 +209,26 @@ textarea:focus{border-color:var(--green)}
 .share-foot{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .share-foot .hint{margin-right:auto}
 .share select{min-width:0;width:100%}
+dialog.scr{width:min(460px,92vw)}
+.scr .scr-ico{fill:none;stroke:var(--green);stroke-width:1.8;stroke-linecap:round}
+.scr .sub{margin:-4px 0 0}
+.scr-opts{display:flex;flex-direction:column;gap:6px}
+.scr-opt{display:grid;grid-template-columns:18px 76px minmax(0,1fr);align-items:center;gap:10px;padding:9px 12px;border-radius:7px;border:1px solid var(--line);background:var(--raised);cursor:pointer}
+.scr-opt:hover{border-color:var(--line2)}
+.scr-opt input{accent-color:var(--green);margin:0;width:16px;height:16px}
+.scr-opt b{font-weight:600}
+.scr-opt span{color:var(--muted);font:13px var(--fc);min-width:0}
+.scr-opt span em{font-style:normal;color:var(--text)}
+.scr-opt span .warn{color:#F2C27B}
+.scr-opt:has(input:checked){border-color:var(--green);background:var(--green-wash)}
+.scr-opt:has(input:focus-visible){outline:2px solid var(--green);outline-offset:2px}
+.scr-chk{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;cursor:pointer}
+.scr-chk input{accent-color:var(--green);margin:2px 0 0;width:16px;height:16px}
+.scr-chk b{display:block;font-weight:500}
+.scr-chk i{display:block;font:13px/1.4 var(--fc);font-style:normal;color:var(--muted)}
+.scr-chk i:empty{display:none}
+.scrmem{display:flex;flex-direction:column;gap:6px;max-width:560px}
+.scrmem .hook{padding:8px 12px}
 /* appearance */
 .swatches{display:flex;flex-wrap:wrap;gap:10px}
 .icopt{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;align-items:start;padding:14px;border-radius:10px;background:var(--raised);border:1px solid var(--line)}
@@ -442,6 +462,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(-
             <div class="seg" data-k="aspectFit"><button data-v="fit">Fit with bars</button><button data-v="crop">Crop to fill</button><button data-v="stretch">Stretch</button></div>
           </div>
           <p class="hint">Output: <b id="outRes">—</b></p>
+          <div class="toggle-row"><div>Ask what to record at when your screen changes<p class="hint">Handy if you switch between screens, like a 4K TV and an ultrawide. With Native, video already matches each screen, so it only asks if a screen is too big for your codec.</p></div><button class="switch" role="switch" data-k="screenPrompt" aria-label="Ask what to record at when your screen changes"></button></div>
+          <div id="scrMem" class="scrmem"></div>
         </div>
       </div>
 
@@ -787,6 +809,21 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(-
   </main>
 </div>
 <div class="flash" id="flash" role="status"></div>
+<dialog class="share scr" id="scrDlg" aria-labelledby="scrTitle" aria-describedby="scrSub">
+  <form method="dialog" class="share-in" id="scrForm">
+    <h2 id="scrTitle"><svg viewBox="0 0 24 24" aria-hidden="true" class="scr-ico"><rect x="2.5" y="4" width="19" height="12.5" rx="1.8"/><path d="M8.5 20h7M12 16.5V20"/></svg>Your screen changed</h2>
+    <p class="sub" id="scrSub"></p>
+    <div class="scr-opts" role="radiogroup" aria-labelledby="scrAsk" id="scrOpts"></div>
+    <p class="hint" id="scrAsk" hidden>Record at</p>
+    <label class="scr-chk"><input type="checkbox" id="scrRemember" checked><span><b>Remember for each screen</b><i id="scrRememberHint"></i></span></label>
+    <label class="scr-chk"><input type="checkbox" id="scrNever"><span><b>Don't show this again</b><i>Turn it back on in Video, under Resolution.</i></span></label>
+    <div class="share-foot">
+      <button type="button" class="btn small" id="scrKeep"></button>
+      <button type="submit" class="btn primary" id="scrUse"></button>
+    </div>
+  </form>
+</dialog>
+
 <dialog class="share" id="shareDlg" aria-labelledby="shTitle">
   <div class="share-in">
     <h2 id="shTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 5.3A16.6 16.6 0 0 0 15.5 4l-.5 1a15.3 15.3 0 0 0-6 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C1.8 9.2 1.1 13 1.5 16.8a16.7 16.7 0 0 0 5 2.5l1.1-1.7c-.6-.2-1.2-.5-1.7-.8l.4-.3a11.9 11.9 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.7a16.6 16.6 0 0 0 5-2.5c.5-4.4-.8-8.2-2.9-11.5zM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>Share to Discord</h2>
@@ -833,8 +870,10 @@ const VK={8:"Backspace",9:"Tab",13:"Enter",19:"Pause",32:"Space",33:"PgUp",34:"P
 if(!native){
   window.glPadRecord=async fam=>{ if(!fam) return; const seq=fam==="xbox"?[["View"],["View","Menu"]]:[["Create"],["Create","Options"]];
     seq.forEach((b,i)=>setTimeout(()=>window.__glPadLive({family:fam,buttons:b,done:false}),300+i*300)); setTimeout(()=>window.__glPadLive({family:fam,buttons:seq[1],done:true}),1100); };
+  window.glPendingScreen=async()=>null;
+  window.glScreenChoice=async(c,rem,never)=>{ const s={...S}; if(c) s.resolution=c; if(rem&&SCR){ s.screenResolutions={...(s.screenResolutions||{}),[SCR.screen]:s.resolution}; if(SCR.prevScreen&&!s.screenResolutions[SCR.prevScreen]) s.screenResolutions[SCR.prevScreen]=SCR.current; } if(never) s.screenPrompt=false; window.__mockAnswer=[c,rem,never]; return {settings:s,error:""}; };
   window.glPreviewIndicator=async k=>flash("Shown in the "+({tl:"top left",tr:"top right",bl:"bottom left",br:"bottom right"}[S.overlayCorner])+" corner for "+S.overlaySeconds+" s");
-  const mk=(o)=>Object.assign({padEnabled:true,padHold:false,padXbox:{save:["View","Menu"],record:[],toggle:[],shot:[]},padPS:{save:["Create","Options"],record:["L1","Touchpad"],toggle:[],shot:["Touchpad","Options"]},blockedApps:[{exe:"1Password.exe",name:"1Password"},{exe:"Signal.exe",name:"Signal"}],dockEnabled:true,dockCorner:"br",dockX:1,dockY:1,dockIdleOpacity:0,dockHoverOpacity:95,dockSize:"medium",dockHideAntiCheat:true,dockPinned:false,screenshotFormat:"png",screenshotDir:"C:\\Users\\Tyler\\Pictures\\Screenshots",shotIconColor:"#0A72F0",shotIconOpacity:90,hotkeyShot:{mods:5,key:112},overlayStyle:"icons",overlaySeconds:3,overlaySize:"medium",replayIconColor:"#76B900",replayIconOpacity:90,recDotColor:"#E5484D",recDotOpacity:90,captureMode:"auto",autoTarget:"window",discordAudio:"separate",replayWhen:"always",autoUpdate:true,games:[{exe:"Cyberpunk2077.exe",name:"Cyberpunk 2077",isGame:true},{exe:"cs2.exe",name:"Counter-Strike 2",isGame:true},{exe:"Photos.exe",name:"Photos",isGame:false}],monitorId:"\\\\.\\DISPLAY1",windowExe:"",showCursor:true,resolution:"native",customWidth:1920,customHeight:1080,aspect:"source",aspectFit:"fit",fps:60,codec:"h264",rateControl:"vbr",bitrateMbps:50,cq:23,preset:5,container:"mp4",systemAudio:true,systemDeviceId:"",mic:true,micDeviceId:"",audioTracks:"both",audioKbps:192,replayEnabled:true,replaySeconds:120,outputDir:"C:\\Users\\Tyler\\Videos\\ReKapture",folderPerGame:true,hotkeySave:{mods:5,key:121},hotkeyRecord:{mods:5,key:120},hotkeyToggle:{mods:5,key:88},overlayToasts:true,overlayRec:true,overlayCorner:"tr",startWithWindows:false,startMinimized:false,accent:"#76B900",discordMB:20,shareGameName:true,webhooks:[],clipboardMB:20,shareMode:"copy"},o);
+  const mk=(o)=>Object.assign({padEnabled:true,padHold:false,padXbox:{save:["View","Menu"],record:[],toggle:[],shot:[]},padPS:{save:["Create","Options"],record:["L1","Touchpad"],toggle:[],shot:["Touchpad","Options"]},blockedApps:[{exe:"1Password.exe",name:"1Password"},{exe:"Signal.exe",name:"Signal"}],screenPrompt:true,screenResolutions:{"3840x2160":"2160"},dockEnabled:true,dockCorner:"br",dockX:1,dockY:1,dockIdleOpacity:0,dockHoverOpacity:95,dockSize:"medium",dockHideAntiCheat:true,dockPinned:false,screenshotFormat:"png",screenshotDir:"C:\\Users\\Tyler\\Pictures\\Screenshots",shotIconColor:"#0A72F0",shotIconOpacity:90,hotkeyShot:{mods:5,key:112},overlayStyle:"icons",overlaySeconds:3,overlaySize:"medium",replayIconColor:"#76B900",replayIconOpacity:90,recDotColor:"#E5484D",recDotOpacity:90,captureMode:"auto",autoTarget:"window",discordAudio:"separate",replayWhen:"always",autoUpdate:true,games:[{exe:"Cyberpunk2077.exe",name:"Cyberpunk 2077",isGame:true},{exe:"cs2.exe",name:"Counter-Strike 2",isGame:true},{exe:"Photos.exe",name:"Photos",isGame:false}],monitorId:"\\\\.\\DISPLAY1",windowExe:"",showCursor:true,resolution:"native",customWidth:1920,customHeight:1080,aspect:"source",aspectFit:"fit",fps:60,codec:"h264",rateControl:"vbr",bitrateMbps:50,cq:23,preset:5,container:"mp4",systemAudio:true,systemDeviceId:"",mic:true,micDeviceId:"",audioTracks:"both",audioKbps:192,replayEnabled:true,replaySeconds:120,outputDir:"C:\\Users\\Tyler\\Videos\\ReKapture",folderPerGame:true,hotkeySave:{mods:5,key:121},hotkeyRecord:{mods:5,key:120},hotkeyToggle:{mods:5,key:88},overlayToasts:true,overlayRec:true,overlayCorner:"tr",startWithWindows:false,startMinimized:false,accent:"#76B900",discordMB:20,shareGameName:true,webhooks:[],clipboardMB:20,shareMode:"copy"},o);
   const mock={settings:mk({}),gpu:"NVIDIA GeForce RTX 5080",version:"1.0.0",pads:["Xbox controller","DualSense (Bluetooth)"],nvenc:{checked:true,h264:true,hevc:true,av1:true},
     monitors:[{id:"\\\\.\\DISPLAY1",name:"Display 1 — 2560×1440 @ 240 Hz (main)",width:2560,height:1440},{id:"\\\\.\\DISPLAY2",name:"Display 2 — 1920×1080 @ 60 Hz",width:1920,height:1080}],
     windows:[{exe:"cs2.exe",title:"Counter-Strike 2"},{exe:"FortniteClient-Win64-Shipping.exe",title:"Fortnite"}],
@@ -897,6 +936,57 @@ function geometry(){ // mirrors ComputeGeometry in Go, for the preview line
     if(S.aspect==="source") return [sw&~1,sh&~1]; return t>src? [sw&~1,ev(sw/t)] : [ev(sh*t),sh&~1]; }
   const p=+S.resolution; return t>=1? [ev(p*t),p] : [p,ev(p/t)];
 }
+function capped(g){ // mirrors the codec limit in ComputeGeometry
+  if(!g) return g; const max=S.codec==="h264"? 4096 : 8192;
+  if(g[0]<=max&&g[1]<=max) return g;
+  const f=Math.min(max/g[0],max/g[1]), ev=v=>{v=Math.round(v); return v%2?v-1:v;};
+  return [ev(g[0]*f),ev(g[1]*f),true];
+}
+/* ---------- screen changes ---------- */
+let SCR=null;
+const scrDlg=$("#scrDlg");
+function renderScrMem(){
+  const box=$("#scrMem"); if(!box||!S) return;
+  const m=S.screenResolutions||{}, keys=Object.keys(m).sort();
+  box.innerHTML = keys.length? `<p class="hint" style="margin:4px 0 0">Remembered screens</p>`+keys.map(k=>`<div class="hook game"><div style="min-width:0"><b>${esc(k.replace("x","×"))}</b><span>Records at ${esc(resLabel(m[k]))}</span></div>
+      <button class="btn small" data-forget="${esc(k)}" aria-label="Forget ${esc(k)}">Forget</button></div>`).join("") : "";
+}
+const resLabel=v=>({native:"Native",custom:"Custom"})[v]||v+"p";
+$("#scrMem").addEventListener("click",e=>{ const b=e.target.closest("[data-forget]"); if(!b) return;
+  const m={...(S.screenResolutions||{})}; delete m[b.dataset.forget]; setK("screenResolutions",m); flash(b.dataset.forget.replace("x","×")+" forgotten"); });
+function scrPicked(){ const r=$("#scrOpts input:checked"); return r? r.value : SCR.current; }
+function scrButtons(){
+  const v=scrPicked(), keep=v===SCR.current;
+  $("#scrUse").textContent = keep? `Keep ${SCR.currentLabel}` : `Use ${resLabel(v)}`;
+  $("#scrKeep").textContent = keep? "Not now" : `Keep ${SCR.currentLabel}`;
+}
+window.__glScreenChange=c=>{
+  if(!c) return; SCR=c;
+  const was=c.prevName? ` (was ${c.prevName})` : "";
+  const cur=c.choices.find(x=>x.value===c.current);
+  const bad=cur&&/too big/.test(cur.note);
+  $("#scrSub").innerHTML=`You're now on a <b>${esc(c.screenName)}</b> screen${esc(was)}. Video is set to ${esc(c.currentLabel)}${cur? `, which here records at ${cur.width}×${cur.height}`:""}${bad? ` because it's too big for ${esc(({h264:"H.264",hevc:"HEVC",av1:"AV1"})[c.codec])}`:""}.`;
+  const pick=c.choices.some(x=>x.value==="native")? "native" : c.current;
+  $("#scrOpts").innerHTML=c.choices.map(x=>`<label class="scr-opt"><input type="radio" name="scrRes" value="${esc(x.value)}"${x.value===pick?" checked":""}>
+    <b>${esc(x.label)}</b><span><em>${x.width}×${x.height}</em>${x.note? ` · <span class="${/too big/.test(x.note)?"warn":""}">${esc(x.note)}</span>`:""}${x.value===c.current?" · current":""}</span></label>`).join("");
+  $("#scrRememberHint").textContent = c.prevScreen? `Switches on its own next time. Your ${c.prevName} screen keeps ${c.currentLabel}.` : "Switches on its own next time you use this screen.";
+  $("#scrRemember").checked=true; $("#scrNever").checked=false;
+  scrButtons();
+  if(!scrDlg.open) scrDlg.showModal();
+  setTimeout(()=>{ const r=$("#scrOpts input:checked"); r&&r.focus(); },30);
+};
+$("#scrOpts").addEventListener("change",scrButtons);
+async function scrAnswer(choice){
+  const remember=$("#scrRemember").checked, never=$("#scrNever").checked;
+  scrDlg.close();
+  try{ const r=await glScreenChoice(choice,remember,never); if(r&&r.error) flash(r.error,true); if(r&&r.settings){ S=r.settings; render(); }
+    if(!(r&&r.error)) flash(choice&&choice!==SCR.current? `Recording at ${resLabel(choice)}${remember?" on this screen from now on":""}` : (never? "Won't ask again" : `Keeping ${SCR.currentLabel}`)); }
+  catch(e){ flash(String(e),true); }
+  SCR=null;
+}
+$("#scrForm").addEventListener("submit",e=>{ e.preventDefault(); scrAnswer(scrPicked()); });
+$("#scrKeep").onclick=()=>scrAnswer("");
+scrDlg.addEventListener("cancel",e=>{ e.preventDefault(); scrAnswer(""); }); // Esc = keep what you have
 
 /* ---------- render settings ---------- */
 function fillSelect(sel,items,val,def){ sel.innerHTML=""; if(def){const o=new Option(def,"");sel.add(o);} items.forEach(i=>sel.add(new Option(i.name||i.title,i.id??i.exe)));
@@ -1037,14 +1127,14 @@ function render(){
   $("#v-preset").textContent=PRESET_NAMES[S.preset];
   { const pads=[S.padXbox&&S.padXbox.shot, S.padPS&&S.padPS.shot].filter(b=>b&&b.length).map(b=>b.join(" + "));
     $("#shotKeys").textContent=`Take one with ${hkText(S.hotkeyShot)}${S.padEnabled&&pads.length? " or "+pads.join(" / ")+" on a controller" : ""}. Change it under Shortcuts.`; }
-  const g=geometry(); $("#outRes").textContent = g? `${g[0]} × ${g[1]} at ${S.fps} fps` : (S.captureMode==="auto"? `the game window's size at ${S.fps} fps` : `the window's own size at ${S.fps} fps`);
+  const g=capped(geometry()); $("#outRes").textContent = g? `${g[0]} × ${g[1]} at ${S.fps} fps${g[2]? ` (scaled down: ${({h264:"H.264",hevc:"HEVC",av1:"AV1"})[S.codec]} can't go bigger)`:""}` : (S.captureMode==="auto"? `the game window's size at ${S.fps} fps` : `the window's own size at ${S.fps} fps`);
   const src=audioSources(), nSrc=src.length;
   const mbMin=S.rateControl==="cq"? null : S.bitrateMbps*60/8 + S.audioKbps*60/8/1000*(nSrc<2? nSrc : S.audioTracks==="both"? nSrc+1 : S.audioTracks==="mixed"? 1 : nSrc);
   $("#sizeHint").innerHTML = mbMin? `About <b>${size(mbMin)}</b> per minute of video.` : `File size depends on what's on screen. The bitrate cap stops busy scenes from ballooning.`;
   $("#trackHint").textContent = trackHint(src);
   const dh={separate:"Discord gets its own track, and game audio leaves it out. The track is silent while Discord is closed.",mix:"Discord is part of the game audio, like everything else your PC plays.",exclude:"Discord isn't recorded at all, but you still hear it."}[S.discordAudio];
   $("#discordHint").textContent = S.discordAudio==="separate"&&S.audioTracks==="mixed"? "You chose one mixed track under Audio tracks, so Discord is mixed in. Pick Mixed + separate there to give it its own track." : dh+" Needs Windows 10 version 2004 or newer.";
-  renderGames(); renderBlocked();
+  renderGames(); renderBlocked(); renderScrMem();
   renderOverlayOpts();
   renderPads();
   let idx=REPLAY_STOPS.indexOf(S.replaySeconds); if(idx<0) idx=REPLAY_STOPS.findIndex(x=>x>=S.replaySeconds); if(idx<0) idx=REPLAY_STOPS.length-1;
@@ -1570,6 +1660,7 @@ window.__glSettings=s=>{ S=s; render(); renderStatus(ST); };
   if(r.portable) $("#whereNote").innerHTML="<b>Where things are.</b> This is the portable version: settings and the log are kept in the Data folder next to ReKapture.exe, so you can move the whole folder. If something goes wrong, the log file says why.";
   if(r.hotkeyErrors) $("#hkErr").textContent=r.hotkeyErrors;
   renderSources(); render(); renderStatus(r.status||{}); if(r.nvenc) window.__glNvenc(r.nvenc);
+  try{ const p=await glPendingScreen(); if(p) window.__glScreenChange(p); }catch(e){}
 })();
 </script>
 </body>

@@ -98,6 +98,11 @@ type Settings struct {
 
 	// Games: what ReKapture has detected, and the user's corrections.
 	Games []GameRule `json:"games"`
+	// Screen changes: ask what to record at when the captured screen's size
+	// changes, and the resolution remembered for each screen ("3440x1440").
+	ScreenPrompt      bool              `json:"screenPrompt"`
+	ScreenResolutions map[string]string `json:"screenResolutions"`
+	LastScreen        string            `json:"lastScreen"` // set by the engine
 	// Programs ReKapture never captures.
 	BlockedApps []BlockedApp `json:"blockedApps"`
 
@@ -235,6 +240,7 @@ func DefaultSettings(videosDir string) Settings {
 		RecDotColor:       "#E5484D",
 		RecDotOpacity:     90,
 		ShotIconColor:     "#0A72F0",
+		ScreenPrompt:      true,
 		DockCorner:        "br",
 		DockX:             1,
 		DockY:             1,
@@ -280,7 +286,7 @@ func (s *Settings) Normalize(def Settings) {
 		s.CaptureMode = "monitor"
 	}
 	s.AutoTarget = oneOf(s.AutoTarget, []string{"window", "monitor"}, "window")
-	s.Resolution = oneOf(s.Resolution, []string{"native", "2160", "1440", "1080", "900", "720", "custom"}, "native")
+	s.Resolution = oneOf(s.Resolution, resolutionValues, "native")
 	s.CustomWidth = clamp(s.CustomWidth, 160, 8192) &^ 1
 	s.CustomHeight = clamp(s.CustomHeight, 160, 8192) &^ 1
 	s.Aspect = oneOf(s.Aspect, []string{"source", "16:9", "21:9", "32:9", "4:3", "9:16", "1:1"}, "source")
@@ -297,6 +303,16 @@ func (s *Settings) Normalize(def Settings) {
 	s.ReplayWhen = oneOf(s.ReplayWhen, []string{"always", "games"}, "always")
 	s.Games = normalizeGames(s.Games)
 	s.BlockedApps = normalizeBlocked(s.BlockedApps)
+	clean := map[string]string{}
+	for k, v := range s.ScreenResolutions {
+		if _, _, ok := ParseScreenKey(k); ok && len(clean) < 20 && oneOf(v, resolutionValues, "") != "" {
+			clean[k] = v
+		}
+	}
+	s.ScreenResolutions = clean
+	if _, _, ok := ParseScreenKey(s.LastScreen); !ok {
+		s.LastScreen = ""
+	}
 	s.AudioKbps = clamp(s.AudioKbps, 64, 320)
 	s.ReplaySeconds = clamp(s.ReplaySeconds, 10, 1200)
 	if strings.TrimSpace(s.OutputDir) == "" {

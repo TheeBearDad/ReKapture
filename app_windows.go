@@ -28,7 +28,7 @@ import (
 //go:embed ui/index.html
 var indexHTML string
 
-const appVersion = "2.10.0"
+const appVersion = "2.11.0"
 
 const (
 	wmClose     = 0x0010
@@ -49,6 +49,8 @@ type App struct {
 	host           uintptr
 	engine         *Engine
 	plat           *winPlatform
+	screenMu       sync.Mutex
+	pendingScreen  *ScreenChange // the screen-change dialog waiting for an answer
 	capTesting     atomic.Bool
 	settings       Settings
 	setPath        string
@@ -191,6 +193,7 @@ func main() {
 		log.Printf("clip preview server unavailable: %v", err)
 	}
 	a.engine = NewEngine(plat, ffmpeg, s, a.onStatus, a.onEngineSettings)
+	a.engine.SetScreenHandler(a.onScreenChange)
 	a.pads = newPadManager(a.onPadAction,
 		func(family string, buttons []string, done bool) {
 			a.wv.Dispatch(func() {
@@ -318,6 +321,9 @@ func (a *App) hostProc(hwnd, msg, wp, lp uintptr) uintptr {
 		case 4:
 			go a.engine.Screenshot()
 		}
+		return 0
+	case msg == 0x007E: // WM_DISPLAYCHANGE: a screen added or removed, or a new resolution
+		go a.engine.DisplayChanged()
 		return 0
 	case msg == wmTimer && wp == dockTimerID:
 		dk.tick()
@@ -628,12 +634,79 @@ func (a *App) startDock(s Settings) {
 
 func (a *App) onEngineSettings(s Settings) {
 	a.wv.Dispatch(func() {
+		// The engine changes these on its own: the games list, the screen it
+		// last captured, and the resolution remembered for that screen.
+		resChanged := a.settings.Resolution != s.Resolution
 		a.settings.Games = s.Games
+		a.settings.LastScreen = s.LastScreen
+		a.settings.Resolution = s.Resolution
 		if err := SaveSettings(a.setPath, a.settings); err != nil {
-			log.Printf("couldn't save the games list: %v", err)
+			log.Printf("couldn't save settings: %v", err)
 		}
-		a.evalJSON("__glGames", s.Games)
+		if resChanged {
+			a.evalJSON("__glSettings", a.settings)
+		} else {
+			a.evalJSON("__glGames", s.Games)
+		}
 	})
+}
+
+// onScreenChange shows the "your screen changed" dialog. Over a full-screen
+// game the window appears without taking focus, and a notice points to it.
+func (a *App) onScreenChange(c ScreenChange) {
+	a.screenMu.Lock()
+	a.pendingScreen = &c
+	a.screenMu.Unlock()
+	fg := a.plat.ForegroundApp()
+	a.wv.Dispatch(func() {
+		a.evalJSON("__glScreenChange", c)
+		if fg.Fullscreen && !fg.Shell {
+			pShowWindow.Call(a.hwnd, 4) // SW_SHOWNOACTIVATE: don't pull you out of the game
+			a.visible = true
+			ov.Toast("info", "Your screen changed", "ReKapture is asking what resolution to record at")
+		} else {
+			a.show()
+		}
+	})
+}
+
+// chooseScreenResolution applies the dialog's answer (UI thread).
+func (a *App) chooseScreenResolution(choice string, remember, dontAsk bool) map[string]interface{} {
+	a.screenMu.Lock()
+	c := a.pendingScreen
+	a.pendingScreen = nil
+	a.screenMu.Unlock()
+	s := a.settings
+	before := s.Resolution
+	if choice != "" && oneOf(choice, resolutionValues, "") != "" {
+		s.Resolution = choice
+	}
+	if remember && c != nil {
+		m := map[string]string{}
+		for k, v := range s.ScreenResolutions {
+			m[k] = v
+		}
+		m[c.Screen] = s.Resolution
+		if _, ok := m[c.PrevScreen]; c.PrevScreen != "" && !ok {
+			m[c.PrevScreen] = c.Current // what you used on the screen before
+		}
+		s.ScreenResolutions = m
+	}
+	if dontAsk {
+		s.ScreenPrompt = false
+	}
+	s.Normalize(DefaultSettings(videosDir()))
+	if a.engine.Recording() && VideoChanged(a.settings, s) {
+		return map[string]interface{}{"settings": a.settings, "error": "Stop recording first, then pick the resolution in Video settings."}
+	}
+	a.settings = s
+	errMsg := ""
+	if err := SaveSettings(a.setPath, s); err != nil {
+		errMsg = "Couldn't save settings: " + err.Error()
+	}
+	log.Printf("screen dialog: %s -> %s (remember %v, don't ask %v)", before, s.Resolution, remember, dontAsk)
+	go a.engine.Apply(s)
+	return map[string]interface{}{"settings": s, "error": errMsg}
 }
 
 func (a *App) evalJSON(fn string, v interface{}) {
@@ -723,10 +796,22 @@ func (a *App) bind() {
 	w.Bind("glRefreshSources", func() map[string]interface{} { return a.sources() })
 	w.Bind("glDockAntiCheat", func() string { return dk.AntiCheat() })
 	w.Bind("glDockPeek", func() { dk.Peek(5 * time.Second) })
+	w.Bind("glScreenChoice", a.chooseScreenResolution)
+	w.Bind("glPendingScreen", func() *ScreenChange {
+		a.screenMu.Lock()
+		defer a.screenMu.Unlock()
+		return a.pendingScreen
+	})
+	w.Bind("glDismissScreen", func() {
+		a.screenMu.Lock()
+		a.pendingScreen = nil
+		a.screenMu.Unlock()
+	})
 	w.Bind("glSaveSettings", func(s Settings) map[string]interface{} {
 		s.Normalize(DefaultSettings(videosDir()))
 		s.ReplayEnabled = a.engine.ReplayOn()
 		old := a.settings
+		s.LastScreen = old.LastScreen // kept by the engine
 		if a.engine.Recording() && VideoChanged(old, s) {
 			return map[string]interface{}{"settings": old, "error": "Stop recording before changing capture, video or audio settings.", "hotkeyErrors": a.hkErr}
 		}
