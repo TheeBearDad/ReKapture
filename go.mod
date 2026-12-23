@@ -11,4 +11,13 @@ require (
 	golang.org/x/sys v0.10.0
 )
 
-require github.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1 // indirect
+require golang.org/x/text v0.22.0 // indirect
+
+require (
+	github.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1 // indirect
+	golang.org/x/image v0.24.0
+)
+
+replace golang.org/x/image => github.com/golang/image v0.24.0
+
+replace golang.org/x/text => github.com/golang/text v0.22.0

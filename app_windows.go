@@ -3,10 +3,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image/png"
 	"io"
 	"log"
 	"os"
@@ -28,7 +31,7 @@ import (
 //go:embed ui/index.html
 var indexHTML string
 
-const appVersion = "2.11.0"
+const appVersion = "2.12.0"
 
 const (
 	wmClose     = 0x0010
@@ -205,6 +208,7 @@ func main() {
 		})
 	a.pads.Apply(s)
 	a.startDock(s)
+	a.startStats(s)
 	a.discordMB.Store(int32(s.DiscordMB))
 	a.sharer = &Sharer{FFmpeg: ffmpeg, Command: plat.Command, TempDir: filepath.Join(localDataDir(), "share"),
 		ClipDir: filepath.Join(localDataDir(), "clipboard"),
@@ -320,6 +324,8 @@ func (a *App) hostProc(hwnd, msg, wp, lp uintptr) uintptr {
 			go a.toggleReplay()
 		case 4:
 			go a.engine.Screenshot()
+		case 5:
+			a.toggleStats()
 		}
 		return 0
 	case msg == 0x007E: // WM_DISPLAYCHANGE: a screen added or removed, or a new resolution
@@ -327,6 +333,9 @@ func (a *App) hostProc(hwnd, msg, wp, lp uintptr) uintptr {
 		return 0
 	case msg == wmTimer && wp == dockTimerID:
 		dk.tick()
+		return 0
+	case msg == wmTimer && wp == statsTimerID:
+		sw.tick()
 		return 0
 	case msg == wmTray:
 		switch lp & 0xFFFF {
@@ -362,7 +371,7 @@ func (a *App) registerHotkeys() {
 	for i, h := range []struct {
 		hk   Hotkey
 		name string
-	}{{a.settings.HotkeySave, "Save replay"}, {a.settings.HotkeyRecord, "Recording"}, {a.settings.HotkeyToggle, "Instant Replay on/off"}, {a.settings.HotkeyShot, "Screenshot"}} {
+	}{{a.settings.HotkeySave, "Save replay"}, {a.settings.HotkeyRecord, "Recording"}, {a.settings.HotkeyToggle, "Instant Replay on/off"}, {a.settings.HotkeyShot, "Screenshot"}, {a.settings.HotkeyStats, "Performance overlay"}} {
 		if h.hk.Key == 0 {
 			continue
 		}
@@ -383,7 +392,7 @@ func (a *App) registerHotkeys() {
 }
 
 func (a *App) unregisterHotkeys() {
-	for i := 1; i <= 4; i++ {
+	for i := 1; i <= 5; i++ {
 		pUnregisterHotKey.Call(a.host, uintptr(i))
 	}
 }
@@ -534,7 +543,30 @@ func (a *App) onPadAction(action string) {
 		go a.toggleReplay()
 	case "shot":
 		go a.engine.Screenshot()
+	case "stats":
+		a.wv.Dispatch(a.toggleStats)
 	}
+}
+
+// startStats sets up the performance overlay (UI thread).
+func (a *App) startStats(s Settings) {
+	sw.foreground = a.plat.ForegroundApp
+	sw.onInfo = func(i StatsInfo) {
+		a.wv.Dispatch(func() { a.evalJSON("__glStatsInfo", i) })
+	}
+	sw.Apply(s)
+	sw.start(a.host)
+}
+
+// toggleStats shows or hides the performance overlay (hotkey, controller).
+func (a *App) toggleStats() {
+	a.settings.StatsEnabled = !a.settings.StatsEnabled
+	if err := SaveSettings(a.setPath, a.settings); err != nil {
+		log.Printf("couldn't save settings: %v", err)
+	}
+	sw.Apply(a.settings)
+	a.evalJSON("__glSettings", a.settings)
+	log.Printf("performance overlay %v", map[bool]string{true: "on", false: "off"}[a.settings.StatsEnabled])
 }
 
 // showIcon shows a corner indicator with the user's color, opacity, size
@@ -797,6 +829,25 @@ func (a *App) bind() {
 	w.Bind("glDockAntiCheat", func() string { return dk.AntiCheat() })
 	w.Bind("glDockPeek", func() { dk.Peek(5 * time.Second) })
 	w.Bind("glScreenChoice", a.chooseScreenResolution)
+	w.Bind("glStatsInfo", func() StatsInfo { return sw.Info() })
+	w.Bind("glStatsPreview", func(s Settings) string {
+		i := sw.Info()
+		o := StatsOptionsOf(s)
+		o.Enabled = true
+		var buf bytes.Buffer
+		png.Encode(&buf, RenderStats(DemoStats(i.GPU, i.CPU), o, StatsScale(o.Size)))
+		return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+	})
+	w.Bind("glGrantFPS", func() {
+		go func() { // waits on a Windows prompt: keep the UI responsive
+			msg := ""
+			if err := sw.GrantFPS(); err != nil {
+				msg = err.Error()
+				msg = strings.ToUpper(msg[:1]) + msg[1:]
+			}
+			a.wv.Dispatch(func() { a.evalJSON("__glGrantDone", msg) })
+		}()
+	})
 	w.Bind("glPendingScreen", func() *ScreenChange {
 		a.screenMu.Lock()
 		defer a.screenMu.Unlock()
@@ -837,6 +888,7 @@ func (a *App) bind() {
 		a.settings = s
 		a.pads.Apply(s)
 		dk.Apply(s)
+		sw.Apply(s)
 		a.outDir.Store(s.OutputDir)
 		a.shotDir.Store(s.ScreenshotDir)
 		a.discordMB.Store(int32(s.DiscordMB))
@@ -848,7 +900,7 @@ func (a *App) bind() {
 		if err := SaveSettings(a.setPath, s); err != nil {
 			errMsg = "Couldn't save settings: " + err.Error()
 		}
-		if old.HotkeySave != s.HotkeySave || old.HotkeyRecord != s.HotkeyRecord || old.HotkeyToggle != s.HotkeyToggle || old.HotkeyShot != s.HotkeyShot {
+		if old.HotkeySave != s.HotkeySave || old.HotkeyRecord != s.HotkeyRecord || old.HotkeyToggle != s.HotkeyToggle || old.HotkeyShot != s.HotkeyShot || old.HotkeyStats != s.HotkeyStats {
 			a.registerHotkeys()
 		}
 		go a.engine.Apply(s)
@@ -1065,7 +1117,8 @@ func (a *App) bind() {
 		return nil
 	})
 	w.Bind("glOpenURL", func(u string) {
-		if strings.HasPrefix(u, "https://discord.com/") || strings.HasPrefix(u, "https://support.discord.com/") {
+		if strings.HasPrefix(u, "https://discord.com/") || strings.HasPrefix(u, "https://support.discord.com/") ||
+			u == "https://www.hwinfo.com/download/" || u == "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases" {
 			shellOpen("open", u, "")
 		}
 	})

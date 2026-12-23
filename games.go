@@ -46,7 +46,7 @@ func init() {
 		steam.exe steamwebhelper.exe epicgameslauncher.exe eadesktop.exe origin.exe battle.net.exe upc.exe ubisoftconnect.exe
 		galaxyclient.exe riotclientservices.exe riotclientux.exe riotclientuxrender.exe rockstarlauncher.exe launcher.exe
 		xboxpcapp.exe gamingservices.exe playnite.desktopapp.exe playnite.fullscreenapp.exe
-		obs64.exe obs32.exe rekapture.exe ffmpeg.exe nvidia\ app.exe nvidia\ overlay.exe nvcontainer.exe streamlabs\ obs.exe
+		obs64.exe obs32.exe rekapture.exe ffmpeg.exe presentmon.exe hwinfo64.exe librehardwaremonitor.exe nvidia\ app.exe nvidia\ overlay.exe nvcontainer.exe streamlabs\ obs.exe
 		vlc.exe mpc-hc64.exe mpc-hc.exe mpc-be64.exe potplayermini64.exe wmplayer.exe video.ui.exe microsoft.media.player.exe
 		spotify.exe applemusic.exe itunes.exe netflix.exe plex.exe
 		explorer.exe dwm.exe searchhost.exe startmenuexperiencehost.exe shellexperiencehost.exe lockapp.exe taskmgr.exe

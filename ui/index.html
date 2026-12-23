@@ -298,6 +298,15 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(-
 .corners button{all:unset;cursor:pointer;height:24px;border-radius:4px;background:#1E2224;position:relative}
 .corners button[aria-pressed=true]{background:var(--green)}
 .corners button:focus-visible{outline:2px solid var(--green)}
+.statsprev{display:flex;align-items:flex-start;justify-content:flex-start;padding:14px;border-radius:8px;border:1px solid var(--line);background:linear-gradient(135deg,#3b4a3a,#5a4a35 55%,#2b3b4a);min-height:60px}
+.statsprev img{display:block;max-width:100%;height:auto}
+.checks{display:flex;flex-wrap:wrap;gap:8px 16px}
+.chk{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font:14px var(--fc)}
+.chk input{accent-color:var(--green);width:16px;height:16px;margin:0}
+.note{margin:0;padding:9px 12px;border-radius:6px;background:var(--raised);border:1px solid var(--line);font:13px/1.5 var(--fc);color:var(--muted)}
+.note b{color:var(--text);font-weight:600}
+.note .btn{margin-top:8px}
+.note a{color:var(--green)}
 .dockprev{display:flex;align-items:center;justify-content:center;padding:18px;border-radius:8px;border:1px solid var(--line);background:linear-gradient(135deg,#2b3a2a,#3d3324 55%,#1d2b3a)}
 .dockprev svg{display:block;max-width:100%;height:auto}
 .dockbar{--b:36px;position:relative;display:grid;grid-template-columns:calc(var(--b)*.375) repeat(3,var(--b));column-gap:calc(var(--b)*.25);row-gap:calc(var(--b)*.15);align-items:center;padding:calc(var(--b)*.22) calc(var(--b)*.22) calc(var(--b)*.15);border-radius:calc(var(--b)*.56);background:#121416;border:1.5px solid #3A3F44;box-shadow:0 6px 18px rgba(0,0,0,.35)}
@@ -588,6 +597,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(-
           <div class="hk"><span>Start or stop recording</span><button class="k" data-hk="hotkeyRecord"></button></div>
           <div class="hk"><span>Turn Instant Replay on or off</span><button class="k" data-hk="hotkeyToggle"></button></div>
           <div class="hk"><span>Take a screenshot</span><button class="k" data-hk="hotkeyShot"></button></div>
+          <div class="hk"><span>Show or hide the performance overlay</span><button class="k" data-hk="hotkeyStats"></button></div>
           <p class="hint" id="hkErr" style="color:var(--amber)"></p>
         </div>
       </div>
@@ -602,6 +612,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(-
             <div class="padrow" role="row"><span role="rowheader">Start or stop recording</span><button class="padk" data-pad="xbox" data-act="record"></button><button class="padk" data-pad="ps" data-act="record"></button></div>
             <div class="padrow" role="row"><span role="rowheader">Turn Instant Replay on or off</span><button class="padk" data-pad="xbox" data-act="toggle"></button><button class="padk" data-pad="ps" data-act="toggle"></button></div>
             <div class="padrow" role="row"><span role="rowheader">Take a screenshot</span><button class="padk" data-pad="xbox" data-act="shot"></button><button class="padk" data-pad="ps" data-act="shot"></button></div>
+            <div class="padrow" role="row"><span role="rowheader">Performance overlay</span><button class="padk" data-pad="xbox" data-act="stats"></button><button class="padk" data-pad="ps" data-act="stats"></button></div>
           </div>
           <p class="hint" id="padConflict" data-show="s.padEnabled" style="color:var(--amber)"></p>
           <p class="hint" data-show="s.padEnabled">Click a shortcut, then press the buttons together and let go. Esc cancels, Delete clears it.</p>
@@ -647,6 +658,29 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(-
           <div class="row" data-show="s.overlayToasts&&s.overlayStyle==='cards'"><button class="btn small" data-preview="replay">Show an example on screen</button></div>
 
           <div class="toggle-row"><div>Show a recording timer while recording<p class="hint">Stays up for the whole recording.</p></div><button class="switch" role="switch" data-k="overlayRec" aria-label="Show a recording timer"></button></div>
+        </div>
+      </div>
+      <div class="group">
+        <div><h2>Performance overlay</h2><p class="sub">FPS, frame times, and how hard your GPU and CPU are working, in a corner over your game. It never touches the game: no injection, no hooks.</p></div>
+        <div class="ctl">
+          <div class="toggle-row"><div>Show the performance overlay<p class="hint" id="statsKeyHint"></p></div><button class="switch" role="switch" data-k="statsEnabled" aria-label="Show the performance overlay"></button></div>
+          <div class="statsprev" aria-hidden="true" data-show="s.statsEnabled"><img id="statsPrev" alt=""></div>
+          <p class="note warn" id="fpsNote" hidden></p>
+          <p class="note" id="sensorNote" hidden></p>
+          <div class="row" data-show="s.statsEnabled"><label class="l">Show</label>
+            <div class="checks" role="group" aria-label="What the overlay shows">
+              <label class="chk"><input type="checkbox" data-kc="statsFps"><span>FPS</span></label>
+              <label class="chk"><input type="checkbox" data-kc="statsGraph"><span>Frame time graph</span></label>
+              <label class="chk"><input type="checkbox" data-kc="statsGpu"><span>GPU</span></label>
+              <label class="chk"><input type="checkbox" data-kc="statsCpu"><span>CPU</span></label>
+              <label class="chk"><input type="checkbox" data-kc="statsMemory"><span>Memory</span></label>
+            </div></div>
+          <div class="row" data-show="s.statsEnabled"><label class="l">Position</label><div class="corners" data-k="statsCorner"><button data-v="tl" aria-label="Top left"></button><button data-v="tr" aria-label="Top right"></button><button data-v="bl" aria-label="Bottom left"></button><button data-v="br" aria-label="Bottom right"></button></div></div>
+          <div class="row" data-show="s.statsEnabled"><label class="l">Size</label><div class="seg" data-k="statsSize"><button data-v="small">Small</button><button data-v="medium">Medium</button><button data-v="large">Large</button></div></div>
+          <div class="row" data-show="s.statsEnabled"><label class="l">Background</label><input type="range" data-k="statsOpacity" min="0" max="100" step="5" aria-label="Overlay background opacity"><span class="val" id="v-sbg"></span></div>
+          <div class="row" data-show="s.statsEnabled"><label class="l">Show it</label><div class="seg" data-k="statsWhen"><button data-v="games">While playing</button><button data-v="always">All the time</button></div></div>
+          <div class="toggle-row" data-show="s.statsEnabled"><div>Show it in clips and screenshots<p class="hint">Off: only you see it.</p></div><button class="switch" role="switch" data-k="statsInClips" aria-label="Show it in clips and screenshots"></button></div>
+          <div class="toggle-row" data-show="s.statsEnabled"><div>Hide while anti-cheat is running<p class="hint">Like the quick bar, it's a window drawn over the game, which some anti-cheats look for.</p></div><button class="switch" role="switch" data-k="statsHideAntiCheat" aria-label="Hide while anti-cheat is running"></button></div>
         </div>
       </div>
       <div class="group">
@@ -871,9 +905,12 @@ if(!native){
   window.glPadRecord=async fam=>{ if(!fam) return; const seq=fam==="xbox"?[["View"],["View","Menu"]]:[["Create"],["Create","Options"]];
     seq.forEach((b,i)=>setTimeout(()=>window.__glPadLive({family:fam,buttons:b,done:false}),300+i*300)); setTimeout(()=>window.__glPadLive({family:fam,buttons:seq[1],done:true}),1100); };
   window.glPendingScreen=async()=>null;
+  window.glStatsInfo=async()=>({fps:"permission",sensors:"none",gpu:"RTX 5080",cpu:"i9-14900K"});
+  window.glStatsPreview=async s=>"file:///tmp/osd/stats-full.png";
+  window.glGrantFPS=async()=>setTimeout(()=>{ window.__glStatsInfo({...STATS_INFO,fps:"signout"}); window.__glGrantDone(""); },400);
   window.glScreenChoice=async(c,rem,never)=>{ const s={...S}; if(c) s.resolution=c; if(rem&&SCR){ s.screenResolutions={...(s.screenResolutions||{}),[SCR.screen]:s.resolution}; if(SCR.prevScreen&&!s.screenResolutions[SCR.prevScreen]) s.screenResolutions[SCR.prevScreen]=SCR.current; } if(never) s.screenPrompt=false; window.__mockAnswer=[c,rem,never]; return {settings:s,error:""}; };
   window.glPreviewIndicator=async k=>flash("Shown in the "+({tl:"top left",tr:"top right",bl:"bottom left",br:"bottom right"}[S.overlayCorner])+" corner for "+S.overlaySeconds+" s");
-  const mk=(o)=>Object.assign({padEnabled:true,padHold:false,padXbox:{save:["View","Menu"],record:[],toggle:[],shot:[]},padPS:{save:["Create","Options"],record:["L1","Touchpad"],toggle:[],shot:["Touchpad","Options"]},blockedApps:[{exe:"1Password.exe",name:"1Password"},{exe:"Signal.exe",name:"Signal"}],screenPrompt:true,screenResolutions:{"3840x2160":"2160"},dockEnabled:true,dockCorner:"br",dockX:1,dockY:1,dockIdleOpacity:0,dockHoverOpacity:95,dockSize:"medium",dockHideAntiCheat:true,dockPinned:false,screenshotFormat:"png",screenshotDir:"C:\\Users\\Tyler\\Pictures\\Screenshots",shotIconColor:"#0A72F0",shotIconOpacity:90,hotkeyShot:{mods:5,key:112},overlayStyle:"icons",overlaySeconds:3,overlaySize:"medium",replayIconColor:"#76B900",replayIconOpacity:90,recDotColor:"#E5484D",recDotOpacity:90,captureMode:"auto",autoTarget:"window",discordAudio:"separate",replayWhen:"always",autoUpdate:true,games:[{exe:"Cyberpunk2077.exe",name:"Cyberpunk 2077",isGame:true},{exe:"cs2.exe",name:"Counter-Strike 2",isGame:true},{exe:"Photos.exe",name:"Photos",isGame:false}],monitorId:"\\\\.\\DISPLAY1",windowExe:"",showCursor:true,resolution:"native",customWidth:1920,customHeight:1080,aspect:"source",aspectFit:"fit",fps:60,codec:"h264",rateControl:"vbr",bitrateMbps:50,cq:23,preset:5,container:"mp4",systemAudio:true,systemDeviceId:"",mic:true,micDeviceId:"",audioTracks:"both",audioKbps:192,replayEnabled:true,replaySeconds:120,outputDir:"C:\\Users\\Tyler\\Videos\\ReKapture",folderPerGame:true,hotkeySave:{mods:5,key:121},hotkeyRecord:{mods:5,key:120},hotkeyToggle:{mods:5,key:88},overlayToasts:true,overlayRec:true,overlayCorner:"tr",startWithWindows:false,startMinimized:false,accent:"#76B900",discordMB:20,shareGameName:true,webhooks:[],clipboardMB:20,shareMode:"copy"},o);
+  const mk=(o)=>Object.assign({padEnabled:true,padHold:false,padXbox:{save:["View","Menu"],record:[],toggle:[],shot:[],stats:[]},padPS:{save:["Create","Options"],record:["L1","Touchpad"],toggle:[],shot:["Touchpad","Options"],stats:[]},blockedApps:[{exe:"1Password.exe",name:"1Password"},{exe:"Signal.exe",name:"Signal"}],statsEnabled:true,statsCorner:"tl",statsSize:"medium",statsOpacity:55,statsFps:true,statsGraph:true,statsGpu:true,statsCpu:true,statsMemory:true,statsWhen:"games",statsInClips:false,statsHideAntiCheat:true,hotkeyStats:{mods:5,key:83},screenPrompt:true,screenResolutions:{"3840x2160":"2160"},dockEnabled:true,dockCorner:"br",dockX:1,dockY:1,dockIdleOpacity:0,dockHoverOpacity:95,dockSize:"medium",dockHideAntiCheat:true,dockPinned:false,screenshotFormat:"png",screenshotDir:"C:\\Users\\Tyler\\Pictures\\Screenshots",shotIconColor:"#0A72F0",shotIconOpacity:90,hotkeyShot:{mods:5,key:112},overlayStyle:"icons",overlaySeconds:3,overlaySize:"medium",replayIconColor:"#76B900",replayIconOpacity:90,recDotColor:"#E5484D",recDotOpacity:90,captureMode:"auto",autoTarget:"window",discordAudio:"separate",replayWhen:"always",autoUpdate:true,games:[{exe:"Cyberpunk2077.exe",name:"Cyberpunk 2077",isGame:true},{exe:"cs2.exe",name:"Counter-Strike 2",isGame:true},{exe:"Photos.exe",name:"Photos",isGame:false}],monitorId:"\\\\.\\DISPLAY1",windowExe:"",showCursor:true,resolution:"native",customWidth:1920,customHeight:1080,aspect:"source",aspectFit:"fit",fps:60,codec:"h264",rateControl:"vbr",bitrateMbps:50,cq:23,preset:5,container:"mp4",systemAudio:true,systemDeviceId:"",mic:true,micDeviceId:"",audioTracks:"both",audioKbps:192,replayEnabled:true,replaySeconds:120,outputDir:"C:\\Users\\Tyler\\Videos\\ReKapture",folderPerGame:true,hotkeySave:{mods:5,key:121},hotkeyRecord:{mods:5,key:120},hotkeyToggle:{mods:5,key:88},overlayToasts:true,overlayRec:true,overlayCorner:"tr",startWithWindows:false,startMinimized:false,accent:"#76B900",discordMB:20,shareGameName:true,webhooks:[],clipboardMB:20,shareMode:"copy"},o);
   const mock={settings:mk({}),gpu:"NVIDIA GeForce RTX 5080",version:"1.0.0",pads:["Xbox controller","DualSense (Bluetooth)"],nvenc:{checked:true,h264:true,hevc:true,av1:true},
     monitors:[{id:"\\\\.\\DISPLAY1",name:"Display 1 — 2560×1440 @ 240 Hz (main)",width:2560,height:1440},{id:"\\\\.\\DISPLAY2",name:"Display 2 — 1920×1080 @ 60 Hz",width:1920,height:1080}],
     windows:[{exe:"cs2.exe",title:"Counter-Strike 2"},{exe:"FortniteClient-Win64-Shipping.exe",title:"Fortnite"}],
@@ -1055,6 +1092,37 @@ function iconSVG(kind,hex,op){
 }
 // Quick bar preview and labels. DOCK_AC is the anti-cheat hiding it, if any.
 let DOCK_AC="";
+// Performance overlay settings: preview (drawn by the app itself), the FPS
+// counter's state, and where CPU temperature and power come from.
+let STATS_INFO={fps:"off",sensors:"none"}, statsPrevT=0;
+function renderStats(){
+  if(!S) return;
+  $$("[data-kc]").forEach(c=>{ c.checked=!!S[c.dataset.kc]; });
+  $("#v-sbg").textContent=S.statsOpacity? S.statsOpacity+"%" : "Text only";
+  $("#statsKeyHint").textContent=`Turn it on or off any time with ${hkText(S.hotkeyStats)}.`;
+  clearTimeout(statsPrevT);
+  statsPrevT=setTimeout(async()=>{ try{ const u=await glStatsPreview(S); if(u) $("#statsPrev").src=u; }catch(e){} },120);
+  const i=STATS_INFO, on=S.statsEnabled, n=$("#fpsNote");
+  const fpsMsg={
+    permission:`<b>Allow the FPS counter.</b> Windows only lets programs in its "Performance Log Users" group read frame events. Allowing adds you to it (one Windows prompt), then sign out and back in once.<br><button class="btn small primary" id="grantFps">Allow FPS counter</button>`,
+    signout:`<b>Almost there.</b> Sign out of Windows and back in, and the FPS counter starts.`,
+    missing:`<b>PresentMon.exe is missing,</b> so FPS can't be counted. Reinstall ReKapture to get it back.`,
+    error:`<b>The FPS counter stopped.</b> ${esc(i.detail||"")} ReKapture keeps trying.`,
+  }[i.fps];
+  n.hidden=!(on&&S.statsFps&&fpsMsg); if(!n.hidden) n.innerHTML=fpsMsg;
+  const g=$("#grantFps"); if(g) g.onclick=async()=>{ g.disabled=true; g.textContent="Waiting for Windows…"; try{ await glGrantFPS(); }catch(e){ flash(String(e),true); g.disabled=false; } };
+  const sn=$("#sensorNote");
+  sn.hidden=!(on&&S.statsCpu);
+  if(!sn.hidden) sn.innerHTML = i.sensors==="hwinfo"? "CPU temperature and power come from <b>HWiNFO</b>."
+    : i.sensors==="lhm"? "CPU temperature and power come from <b>LibreHardwareMonitor</b>."
+    : `<b>CPU temperature and power</b> need a sensor app running, since reading them takes a hardware driver. Either:<br>
+       • <a href="#" data-url="https://www.hwinfo.com/download/">HWiNFO</a>: in its Settings, turn on <b>Shared Memory Support</b>. The free version turns this off every 12 hours.<br>
+       • <a href="#" data-url="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases">LibreHardwareMonitor</a>: in Options, turn on <b>Remote Web Server</b>. No time limit.`;
+}
+window.__glStatsInfo=i=>{ STATS_INFO=i||STATS_INFO; renderStats(); };
+window.__glGrantDone=m=>{ if(m) flash(m,true); else flash("Done. Sign out of Windows and back in to start the FPS counter."); renderStats(); };
+$("#sensorNote").addEventListener("click",e=>{ const a=e.target.closest("[data-url]"); if(!a) return; e.preventDefault(); try{ glOpenURL(a.dataset.url); }catch(x){} });
+$$("[data-kc]").forEach(c=>c.addEventListener("change",()=>setK(c.dataset.kc,c.checked)));
 function renderDock(){
   if(!S) return;
   const fill=ST&&ST.replayOn? Math.min(1,(ST.bufferSeconds||0)/(S.replaySeconds||120)) : 0;
@@ -1081,7 +1149,7 @@ function renderOverlayOpts(){
   $("#prevShot").innerHTML=iconSVG("shot",S.shotIconColor,S.shotIconOpacity);
   $("#v-sopac").textContent=S.shotIconOpacity+"%";
   $("#prevRec").innerHTML=iconSVG("rec",S.recDotColor,S.recDotOpacity);
-  renderDock();
+  renderDock(); renderStats();
   $("#v-ropac").textContent=S.replayIconOpacity+"%"; $("#v-dopac").textContent=S.recDotOpacity+"%";
   const secs=S.overlaySeconds, preset=[1,3,5].includes(secs);
   $$("#ovSecs button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.sec==="custom"? String(!preset||OVCUSTOM) : String(preset&&!OVCUSTOM&&+b.dataset.sec===secs)));
@@ -1107,7 +1175,7 @@ function renderPads(){
   $("#padStatus").textContent = PADS.length? "Connected: "+PADS.join(", ") : "No controller found. Turn one on or plug it in.";
   const clash=[];
   for(const fam of ["xbox","ps"]){ const m=S[fam==="xbox"?"padXbox":"padPS"]||{}, seen={};
-    for(const act of ["save","record","toggle","shot"]){ const k=(m[act]||[]).slice().sort().join("+"); if(!k) continue; if(seen[k]) clash.push(`${PAD_NAME[fam]}: two shortcuts use ${(m[act]||[]).join(" + ")}`); seen[k]=1; } }
+    for(const act of ["save","record","toggle","shot","stats"]){ const k=(m[act]||[]).slice().sort().join("+"); if(!k) continue; if(seen[k]) clash.push(`${PAD_NAME[fam]}: two shortcuts use ${(m[act]||[]).join(" + ")}`); seen[k]=1; } }
   $("#padConflict").textContent=clash.join(". "); $("#padConflict").style.display=clash.length?"":"none";
 }
 function render(){
@@ -1225,7 +1293,8 @@ window.__glGames=g=>{ if(!S) return; S.games=g||[]; renderSources(); render(); }
 function go(p){ const navP = p==="edit"? "home" : p; $$(".nav button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.page===navP)); $$(".nav button[aria-current]").forEach(b=>b.setAttribute("aria-current","page"));
   $$(".page").forEach(s=>s.classList.toggle("on",s.id==="p-"+p)); $("#main").scrollTop=0;
   if(p==="video"||p==="audio") refreshSources();
-  if(p==="keys"&&window.glDockAntiCheat) Promise.resolve(glDockAntiCheat()).then(n=>window.__glDockAC(n)).catch(()=>{}); }
+  if(p==="keys"&&window.glDockAntiCheat) Promise.resolve(glDockAntiCheat()).then(n=>window.__glDockAC(n)).catch(()=>{});
+  if(p==="keys"&&window.glStatsInfo) Promise.resolve(glStatsInfo()).then(i=>window.__glStatsInfo(i)).catch(()=>{}); }
 
 async function refreshSources(){ try{ const r=await glRefreshSources(); MONS=r.monitors||MONS; WINS=r.windows||[]; OUTS=r.outputs||[]; INS=r.inputs||[]; renderSources(); render(); }catch(e){} }
 $("#refreshWin").onclick=refreshSources;

@@ -103,6 +103,20 @@ type Settings struct {
 	ScreenPrompt      bool              `json:"screenPrompt"`
 	ScreenResolutions map[string]string `json:"screenResolutions"`
 	LastScreen        string            `json:"lastScreen"` // set by the engine
+	// Performance overlay (FPS, GPU, CPU, memory).
+	StatsEnabled       bool   `json:"statsEnabled"`
+	StatsCorner        string `json:"statsCorner"`  // tl|tr|bl|br
+	StatsSize          string `json:"statsSize"`    // small|medium|large
+	StatsOpacity       int    `json:"statsOpacity"` // background, 0..100
+	StatsFPS           bool   `json:"statsFps"`
+	StatsGraph         bool   `json:"statsGraph"`
+	StatsGPU           bool   `json:"statsGpu"`
+	StatsCPU           bool   `json:"statsCpu"`
+	StatsMemory        bool   `json:"statsMemory"`
+	StatsWhen          string `json:"statsWhen"` // games|always
+	StatsInClips       bool   `json:"statsInClips"`
+	StatsHideAntiCheat bool   `json:"statsHideAntiCheat"`
+	HotkeyStats        Hotkey `json:"hotkeyStats"`
 	// Programs ReKapture never captures.
 	BlockedApps []BlockedApp `json:"blockedApps"`
 
@@ -196,66 +210,77 @@ const (
 
 func DefaultSettings(videosDir string) Settings {
 	return Settings{
-		CaptureMode:       "auto",
-		AutoTarget:        "window",
-		ShowCursor:        true,
-		Resolution:        "native",
-		CustomWidth:       1920,
-		CustomHeight:      1080,
-		Aspect:            "source",
-		AspectFit:         "fit",
-		FPS:               60,
-		Codec:             "h264",
-		RateControl:       "vbr",
-		BitrateMbps:       50,
-		CQ:                23,
-		Preset:            5,
-		Container:         "mp4",
-		SystemAudio:       true,
-		Mic:               false,
-		AudioTracks:       "both",
-		DiscordAudio:      "separate",
-		AudioKbps:         192,
-		ReplayEnabled:     true,
-		ReplayWhen:        "always",
-		ReplaySeconds:     120,
-		OutputDir:         filepath.Join(videosDir, "ReKapture"),
-		FolderPerGame:     true,
-		HotkeySave:        Hotkey{Mods: modAlt | modShift, Key: vkF10},
-		HotkeyRecord:      Hotkey{Mods: modAlt | modShift, Key: vkF9},
-		PadEnabled:        true,
-		PadXbox:           map[string][]string{"save": {"View", "Menu"}},
-		PadPS:             map[string][]string{"save": {"Create", "Options"}},
-		HotkeyToggle:      Hotkey{Mods: modAlt | modShift, Key: vkX},
-		HotkeyShot:        Hotkey{Mods: modAlt | modShift, Key: vkF1},
-		ScreenshotFormat:  "png",
-		OverlayToasts:     true,
-		OverlayRec:        true,
-		OverlayCorner:     "tr",
-		OverlayStyle:      "icons",
-		OverlaySeconds:    3,
-		OverlaySize:       "medium",
-		ReplayIconColor:   "#76B900",
-		ReplayIconOpacity: 90,
-		RecDotColor:       "#E5484D",
-		RecDotOpacity:     90,
-		ShotIconColor:     "#0A72F0",
-		ScreenPrompt:      true,
-		DockCorner:        "br",
-		DockX:             1,
-		DockY:             1,
-		DockIdleOpacity:   0,
-		DockHoverOpacity:  95,
-		DockSize:          "medium",
-		DockHideAntiCheat: true,
-		ShotIconOpacity:   90,
-		ScreenshotDir:     filepath.Join(PicturesDir(videosDir), "Screenshots"),
-		Accent:            DefaultAccent,
-		AutoUpdate:        true,
-		DiscordMB:         20,
-		ShareGameName:     true,
-		ClipboardMB:       20,
-		ShareMode:         "copy",
+		CaptureMode:        "auto",
+		AutoTarget:         "window",
+		ShowCursor:         true,
+		Resolution:         "native",
+		CustomWidth:        1920,
+		CustomHeight:       1080,
+		Aspect:             "source",
+		AspectFit:          "fit",
+		FPS:                60,
+		Codec:              "h264",
+		RateControl:        "vbr",
+		BitrateMbps:        50,
+		CQ:                 23,
+		Preset:             5,
+		Container:          "mp4",
+		SystemAudio:        true,
+		Mic:                false,
+		AudioTracks:        "both",
+		DiscordAudio:       "separate",
+		AudioKbps:          192,
+		ReplayEnabled:      true,
+		ReplayWhen:         "always",
+		ReplaySeconds:      120,
+		OutputDir:          filepath.Join(videosDir, "ReKapture"),
+		FolderPerGame:      true,
+		HotkeySave:         Hotkey{Mods: modAlt | modShift, Key: vkF10},
+		HotkeyRecord:       Hotkey{Mods: modAlt | modShift, Key: vkF9},
+		PadEnabled:         true,
+		PadXbox:            map[string][]string{"save": {"View", "Menu"}},
+		PadPS:              map[string][]string{"save": {"Create", "Options"}},
+		HotkeyToggle:       Hotkey{Mods: modAlt | modShift, Key: vkX},
+		HotkeyShot:         Hotkey{Mods: modAlt | modShift, Key: vkF1},
+		ScreenshotFormat:   "png",
+		OverlayToasts:      true,
+		OverlayRec:         true,
+		OverlayCorner:      "tr",
+		OverlayStyle:       "icons",
+		OverlaySeconds:     3,
+		OverlaySize:        "medium",
+		ReplayIconColor:    "#76B900",
+		ReplayIconOpacity:  90,
+		RecDotColor:        "#E5484D",
+		RecDotOpacity:      90,
+		ShotIconColor:      "#0A72F0",
+		ScreenPrompt:       true,
+		StatsCorner:        "tl",
+		StatsSize:          "medium",
+		StatsOpacity:       55,
+		StatsFPS:           true,
+		StatsGraph:         true,
+		StatsGPU:           true,
+		StatsCPU:           true,
+		StatsMemory:        true,
+		StatsWhen:          "games",
+		StatsHideAntiCheat: true,
+		HotkeyStats:        Hotkey{Mods: modAlt | modShift, Key: 0x53 /* S */},
+		DockCorner:         "br",
+		DockX:              1,
+		DockY:              1,
+		DockIdleOpacity:    0,
+		DockHoverOpacity:   95,
+		DockSize:           "medium",
+		DockHideAntiCheat:  true,
+		ShotIconOpacity:    90,
+		ScreenshotDir:      filepath.Join(PicturesDir(videosDir), "Screenshots"),
+		Accent:             DefaultAccent,
+		AutoUpdate:         true,
+		DiscordMB:          20,
+		ShareGameName:      true,
+		ClipboardMB:        20,
+		ShareMode:          "copy",
 	}
 }
 
@@ -397,6 +422,13 @@ func (s *Settings) Normalize(def Settings) {
 	if s.HotkeyShot.Key == 0 {
 		s.HotkeyShot = def.HotkeyShot
 	}
+	if s.HotkeyStats.Key == 0 {
+		s.HotkeyStats = def.HotkeyStats
+	}
+	s.StatsCorner = oneOf(s.StatsCorner, []string{"tl", "tr", "bl", "br"}, def.StatsCorner)
+	s.StatsSize = oneOf(s.StatsSize, []string{"small", "medium", "large"}, def.StatsSize)
+	s.StatsWhen = oneOf(s.StatsWhen, []string{"games", "always"}, def.StatsWhen)
+	s.StatsOpacity = clamp(s.StatsOpacity, 0, 100)
 	s.ScreenshotFormat = oneOf(s.ScreenshotFormat, []string{"png", "jpg"}, "png")
 }
 

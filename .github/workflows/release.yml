@@ -50,7 +50,7 @@ jobs:
 
       - name: Unit tests
         if: steps.ver.outputs.skip != 'true'
-        run: go test -count=1 -run 'Classify|GameTracker|DiscordRoot|EffectiveDiscord|AudioTrackLayout|NormalizeGames|NewerVersion|ParseSums|Updater|AllowedDownload|ApplyPortable|PortableData|ArgsAreValid|XboxState|ParsePS|PadDetector|PadRecorder|PadSettings|Indicator|Coalesc|OldCoalescing|ScreenshotArgs|ScreenshotSettings|ScanLibrary|SplitLibrary|Dock|AntiCheat|NormalizeBlocked|GeometryCapped|DecideScreen|ScreenChoices|ScreenSettings' .
+        run: go test -count=1 -run 'Classify|GameTracker|DiscordRoot|EffectiveDiscord|AudioTrackLayout|NormalizeGames|NewerVersion|ParseSums|Updater|AllowedDownload|ApplyPortable|PortableData|ArgsAreValid|XboxState|ParsePS|PadDetector|PadRecorder|PadSettings|Indicator|Coalesc|OldCoalescing|ScreenshotArgs|ScreenshotSettings|ScanLibrary|SplitLibrary|Dock|AntiCheat|NormalizeBlocked|GeometryCapped|DecideScreen|ScreenChoices|ScreenSettings|RenderStats|ShortNames|PresentMonCSV|FrameTracker|PresentMonProblem|ParseHWiNFO|ParseLHM|CPULoad|StatsSettings' .
 
       - name: Download FFmpeg (Windows, LGPL)
         if: steps.ver.outputs.skip != 'true'
@@ -58,11 +58,17 @@ jobs:
           curl -fsSL -o ffmpeg.zip https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip
           unzip -q ffmpeg.zip -d ffmpeg-dl
 
+      - name: Download PresentMon (FPS counter, MIT license)
+        if: steps.ver.outputs.skip != 'true'
+        run: |
+          curl -fsSL -o PresentMon.exe https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe
+          echo "809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a  PresentMon.exe" | sha256sum -c -
+
       - name: Build installer and portable zip
         if: steps.ver.outputs.skip != 'true'
         env:
           MAKENSIS_FLAGS: -V2
-        run: scripts/build-release.sh "${{ steps.ver.outputs.version }}" ffmpeg-dl/ffmpeg-master-latest-win64-lgpl
+        run: scripts/build-release.sh "${{ steps.ver.outputs.version }}" ffmpeg-dl/ffmpeg-master-latest-win64-lgpl PresentMon.exe
 
       - name: Publish the release
         if: steps.ver.outputs.skip != 'true'

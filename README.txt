@@ -1,4 +1,4 @@
-ReKapture 2.11
+ReKapture 2.12
 ==============
 
 Instant Replay and screen recording for NVIDIA GPUs, with every setting
@@ -22,7 +22,7 @@ INSTALL
 There are two ways to use ReKapture. Pick one.
 
 Installer (recommended)
-1. Run ReKapture-Setup-2.11.0.exe.
+1. Run ReKapture-Setup-2.12.0.exe.
 2. Windows may show "Windows protected your PC" because ReKapture isn't
    code-signed. Click "More info", then "Run anyway".
 3. Follow the steps. ReKapture installs to C:\Program Files (x86)\ReKapture
@@ -190,6 +190,28 @@ Screenshots
 - With HDR turned on in Windows, screenshots are saved in standard (SDR)
   color, so very bright highlights can look flatter than on screen.
 
+Performance overlay
+- Turn it on under "Shortcuts & overlay" -> Performance overlay, or press
+  Alt + Shift + S. It shows FPS, a frame time graph, and your GPU and CPU
+  clock, temperature, power and usage, plus video memory and RAM, in a
+  corner over your game. Pick what it shows, the corner, size, background,
+  and whether it shows only while playing or all the time.
+- It never touches the game: no injection, no hooks. FPS comes from Intel
+  PresentMon, which reads the frame events Windows already logs. GPU numbers
+  come from NVIDIA's own library, CPU and memory from Windows.
+- FPS counter, one-time setup: Windows only lets programs in its
+  "Performance Log Users" group read frame events. Click "Allow FPS counter"
+  (one Windows prompt), then sign out of Windows and back in once.
+- CPU temperature and power need a hardware driver, which ReKapture doesn't
+  install. Run one of these and ReKapture reads the numbers from it:
+    HWiNFO: Settings -> Shared Memory Support (the free version turns this
+      off every 12 hours; turn it back on, or use HWiNFO Pro).
+    LibreHardwareMonitor: Options -> Remote Web Server -> Run (no limit).
+- It's left out of your clips and screenshots unless you turn on "Show it in
+  clips and screenshots", and it hides while anti-cheat is running (like the
+  quick bar) unless you turn that off. Games in exclusive fullscreen can
+  cover it; borderless or windowed mode works.
+
 Switching screens
 - If you switch between screens (say a 4K TV and a 3440x1440 ultrawide),
   ReKapture notices and asks once what resolution to record at on the new
@@ -292,3 +314,9 @@ see ffmpeg\LICENSE.txt.
 
 ReKapture is an independent project. It is not affiliated with or endorsed
 by NVIDIA. NVIDIA, GeForce and NVENC are trademarks of NVIDIA Corporation.
+
+Third-party parts
+- FFmpeg (LGPL), in the ffmpeg folder, with its license.
+- Intel PresentMon (MIT), tools\PresentMon.exe, license in tools.
+- Barlow Semi Condensed font (SIL Open Font License), built into the
+  performance overlay, license in tools.
