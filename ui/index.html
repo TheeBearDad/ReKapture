@@ -336,6 +336,8 @@ dialog.sted{width:min(920px,95vw);max-height:92vh}
 .sted-hot span{display:flex;align-items:center;gap:6px;color:var(--muted)}
 .sted-hot input{width:64px}
 .share-foot .grow{flex:1}
+.sted-opt{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:14px;cursor:pointer}
+.sted-opt input:disabled+span{opacity:.45}
 .sthk{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .sted-body:focus{outline:none}
 @media (max-width:760px){.sted-body{display:flex;flex-direction:column;overflow:auto}.sted-prev{flex:none}.sted-prev{position:static}.sted-ctl{max-height:none;overflow:visible}}
@@ -710,6 +712,7 @@ dialog.sted{width:min(920px,95vw);max-height:92vh}
           <div class="row" data-show="s.statsEnabled"><label class="l">Layout</label><div class="seg" data-k="statsLayout" id="statsLayoutSeg"><button data-v="simple">Simple</button><button data-v="medium">Medium</button><button data-v="detailed">Detailed</button><button data-v="custom">Custom</button></div>
             <button class="btn small" id="statsEdit">Edit overlay…</button></div>
           <p class="hint" id="statsLayoutHint" data-show="s.statsEnabled"></p>
+          <div class="toggle-row" data-show="s.statsEnabled&&stOn('fps')"><div>Show the game name<p class="hint">Off: just the FPS number.</p></div><button class="switch" role="switch" data-k="statsTitle" aria-label="Show the game name"></button></div>
           <div class="row" data-show="s.statsEnabled"><label class="l">Position</label><div class="corners" data-k="statsCorner"><button data-v="tl" aria-label="Top left"></button><button data-v="tr" aria-label="Top right"></button><button data-v="bl" aria-label="Bottom left"></button><button data-v="br" aria-label="Bottom right"></button></div></div>
           <div class="row" data-show="s.statsEnabled"><label class="l">Size</label><div class="seg" data-k="statsSize"><button data-v="small">Small</button><button data-v="medium">Medium</button><button data-v="large">Large</button></div></div>
           <div class="row" data-show="s.statsEnabled"><label class="l">Background</label><input type="range" data-k="statsOpacity" min="0" max="100" step="5" aria-label="Overlay background opacity"><span class="val" id="v-sbg"></span></div>
@@ -904,7 +907,8 @@ dialog.sted{width:min(920px,95vw);max-height:92vh}
           <p class="hint" id="stedLayoutHint"></p></section>
         <section aria-labelledby="stedL2"><h3 id="stedL2">Rows</h3>
           <p class="hint">Tick what to show. Drag a row, or use the arrows, to move it.</p>
-          <ol class="sted-list" id="stedRows"></ol></section>
+          <ol class="sted-list" id="stedRows"></ol>
+          <label class="sted-opt"><input type="checkbox" id="stedName"><span>Show the game name next to FPS</span></label></section>
         <section aria-labelledby="stedL3"><h3 id="stedL3">Columns</h3>
           <ol class="sted-list" id="stedCols"></ol></section>
         <section aria-labelledby="stedL4"><h3 id="stedL4">Font</h3>
@@ -982,7 +986,7 @@ if(!native){
   window.glGrantFPS=async()=>setTimeout(()=>{ window.__glStatsInfo({...STATS_INFO,fps:"signout"}); window.__glGrantDone(""); },400);
   window.glScreenChoice=async(c,rem,never)=>{ const s={...S}; if(c) s.resolution=c; if(rem&&SCR){ s.screenResolutions={...(s.screenResolutions||{}),[SCR.screen]:s.resolution}; if(SCR.prevScreen&&!s.screenResolutions[SCR.prevScreen]) s.screenResolutions[SCR.prevScreen]=SCR.current; } if(never) s.screenPrompt=false; window.__mockAnswer=[c,rem,never]; return {settings:s,error:""}; };
   window.glPreviewIndicator=async k=>flash("Shown in the "+({tl:"top left",tr:"top right",bl:"bottom left",br:"bottom right"}[S.overlayCorner])+" corner for "+S.overlaySeconds+" s");
-  const mk=(o)=>Object.assign({padEnabled:true,padHold:false,padXbox:{save:["View","Menu"],record:[],toggle:[],shot:[],stats:[]},padPS:{save:["Create","Options"],record:["L1","Touchpad"],toggle:[],shot:["Touchpad","Options"],stats:[]},blockedApps:[{exe:"1Password.exe",name:"1Password"},{exe:"Signal.exe",name:"Signal"}],statsEnabled:true,statsCorner:"tl",statsSize:"medium",statsOpacity:55,statsLayout:"detailed",statsFont:"barlow",statsHotGpu:80,statsHotCpu:80,statsHotCore:90,statsWhen:"games",statsInClips:false,statsHideAntiCheat:true,hotkeyStats:{mods:5,key:83},screenPrompt:true,screenResolutions:{"3840x2160":"2160"},dockEnabled:true,dockCorner:"br",dockX:1,dockY:1,dockIdleOpacity:0,dockHoverOpacity:95,dockSize:"medium",dockHideAntiCheat:true,dockPinned:false,screenshotFormat:"png",screenshotDir:"C:\\Users\\Tyler\\Pictures\\Screenshots",shotIconColor:"#0A72F0",shotIconOpacity:90,hotkeyShot:{mods:5,key:112},overlayStyle:"icons",overlaySeconds:3,overlaySize:"medium",replayIconColor:"#76B900",replayIconOpacity:90,recDotColor:"#E5484D",recDotOpacity:90,captureMode:"auto",autoTarget:"window",discordAudio:"separate",replayWhen:"always",autoUpdate:true,games:[{exe:"Cyberpunk2077.exe",name:"Cyberpunk 2077",isGame:true},{exe:"cs2.exe",name:"Counter-Strike 2",isGame:true},{exe:"Photos.exe",name:"Photos",isGame:false}],monitorId:"\\\\.\\DISPLAY1",windowExe:"",showCursor:true,resolution:"native",customWidth:1920,customHeight:1080,aspect:"source",aspectFit:"fit",fps:60,codec:"h264",rateControl:"vbr",bitrateMbps:50,cq:23,preset:5,container:"mp4",systemAudio:true,systemDeviceId:"",mic:true,micDeviceId:"",audioTracks:"both",audioKbps:192,replayEnabled:true,replaySeconds:120,outputDir:"C:\\Users\\Tyler\\Videos\\ReKapture",folderPerGame:true,hotkeySave:{mods:5,key:121},hotkeyRecord:{mods:5,key:120},hotkeyToggle:{mods:5,key:88},overlayToasts:true,overlayRec:true,overlayCorner:"tr",startWithWindows:false,startMinimized:false,accent:"#76B900",discordMB:20,shareGameName:true,webhooks:[],clipboardMB:20,shareMode:"copy"},o);
+  const mk=(o)=>Object.assign({padEnabled:true,padHold:false,padXbox:{save:["View","Menu"],record:[],toggle:[],shot:[],stats:[]},padPS:{save:["Create","Options"],record:["L1","Touchpad"],toggle:[],shot:["Touchpad","Options"],stats:[]},blockedApps:[{exe:"1Password.exe",name:"1Password"},{exe:"Signal.exe",name:"Signal"}],statsEnabled:true,statsCorner:"tl",statsSize:"medium",statsOpacity:55,statsLayout:"detailed",statsFont:"barlow",statsTitle:true,statsHotGpu:80,statsHotCpu:80,statsHotCore:90,statsWhen:"games",statsInClips:false,statsHideAntiCheat:true,hotkeyStats:{mods:5,key:83},screenPrompt:true,screenResolutions:{"3840x2160":"2160"},dockEnabled:true,dockCorner:"br",dockX:1,dockY:1,dockIdleOpacity:0,dockHoverOpacity:95,dockSize:"medium",dockHideAntiCheat:true,dockPinned:false,screenshotFormat:"png",screenshotDir:"C:\\Users\\Tyler\\Pictures\\Screenshots",shotIconColor:"#0A72F0",shotIconOpacity:90,hotkeyShot:{mods:5,key:112},overlayStyle:"icons",overlaySeconds:3,overlaySize:"medium",replayIconColor:"#76B900",replayIconOpacity:90,recDotColor:"#E5484D",recDotOpacity:90,captureMode:"auto",autoTarget:"window",discordAudio:"separate",replayWhen:"always",autoUpdate:true,games:[{exe:"Cyberpunk2077.exe",name:"Cyberpunk 2077",isGame:true},{exe:"cs2.exe",name:"Counter-Strike 2",isGame:true},{exe:"Photos.exe",name:"Photos",isGame:false}],monitorId:"\\\\.\\DISPLAY1",windowExe:"",showCursor:true,resolution:"native",customWidth:1920,customHeight:1080,aspect:"source",aspectFit:"fit",fps:60,codec:"h264",rateControl:"vbr",bitrateMbps:50,cq:23,preset:5,container:"mp4",systemAudio:true,systemDeviceId:"",mic:true,micDeviceId:"",audioTracks:"both",audioKbps:192,replayEnabled:true,replaySeconds:120,outputDir:"C:\\Users\\Tyler\\Videos\\ReKapture",folderPerGame:true,hotkeySave:{mods:5,key:121},hotkeyRecord:{mods:5,key:120},hotkeyToggle:{mods:5,key:88},overlayToasts:true,overlayRec:true,overlayCorner:"tr",startWithWindows:false,startMinimized:false,accent:"#76B900",discordMB:20,shareGameName:true,webhooks:[],clipboardMB:20,shareMode:"copy"},o);
   const mock={settings:mk({}),gpu:"NVIDIA GeForce RTX 5080",version:"1.0.0",pads:["Xbox controller","DualSense (Bluetooth)"],nvenc:{checked:true,h264:true,hevc:true,av1:true},
     monitors:[{id:"\\\\.\\DISPLAY1",name:"Display 1 — 2560×1440 @ 240 Hz (main)",width:2560,height:1440},{id:"\\\\.\\DISPLAY2",name:"Display 2 — 1920×1080 @ 60 Hz",width:1920,height:1080}],
     windows:[{exe:"cs2.exe",title:"Counter-Strike 2"},{exe:"FortniteClient-Win64-Shipping.exe",title:"Fortnite"}],
@@ -1246,6 +1250,7 @@ function renderStatsEditor(){
   if(!box.children.length) box.innerHTML=ST_COLOR_NAMES.map(([k,n])=>`<label><input type="color" data-col="${k}"><span>${n}</span></label>`).join("");
   $$("#stedColors [data-col]").forEach(c=>{ if(document.activeElement!==c) c.value=S.statsColors[c.dataset.col].toLowerCase(); });
   $$("[data-hot]").forEach(i=>{ if(document.activeElement!==i) i.value=S[i.dataset.hot]; });
+  const t=$("#stedName"); t.checked=S.statsTitle!==false; t.disabled=!stOn("fps");
 }
 // A row or column turned on or off: the layout becomes whichever one matches.
 function stToggle(key,i,on){ const list=S[key].map(x=>({...x})); list[i].on=on;
@@ -1263,6 +1268,7 @@ function stMove(key,from,to){ if(to<0||to>=S[key].length||from===to) return;
   el.addEventListener("drop",e=>{ if(!stDrag||stDrag.key!==key) return; e.preventDefault(); const li=e.target.closest("li"); const d=stDrag; stDrag=null; if(li) stMove(key,d.i,+li.dataset.i); render(); });
   el.addEventListener("dragend",()=>{ if(stDrag){ stDrag=null; render(); } });
 });
+$("#stedName").addEventListener("change",e=>stSet({statsTitle:e.target.checked}));
 $("#stedFont").addEventListener("change",e=>stSet({statsFont:e.target.value}));
 $("#stedColors").addEventListener("input",e=>{ const c=e.target.closest("[data-col]"); if(c) stSet({statsColors:Object.assign({},S.statsColors,{[c.dataset.col]:c.value.toUpperCase()})}); });
 $$("[data-hot]").forEach(i=>i.addEventListener("change",()=>{ let v=parseInt(i.value,10); if(isNaN(v)) return render(); v=Math.min(+i.max,Math.max(+i.min,v)); i.value=v; stSet({[i.dataset.hot]:v}); }));
@@ -1271,7 +1277,7 @@ $("#statsEdit").onclick=async()=>{ if(!stFonts){ try{ stFonts=await glStatsFonts
 $("#stedDone").onclick=()=>statsDlg.close();
 statsDlg.addEventListener("click",e=>{ if(e.target===statsDlg) statsDlg.close(); });
 $("#stedReset").onclick=()=>{ stSet({statsLayout:"detailed",statsRows:Object.keys(ST_ROWS).map(id=>({id,on:true})),statsColumns:[{id:"gpu",on:true},{id:"cpu",on:true}],
-  statsFont:"barlow",statsColors:Object.assign({},ST_PALETTE),statsHotGpu:80,statsHotCpu:80,statsHotCore:90}); flash("Overlay reset to default"); };
+  statsFont:"barlow",statsColors:Object.assign({},ST_PALETTE),statsHotGpu:80,statsHotCpu:80,statsHotCore:90,statsTitle:true}); flash("Overlay reset to default"); };
 function renderDock(){
   if(!S) return;
   const fill=ST&&ST.replayOn? Math.min(1,(ST.bufferSeconds||0)/(S.replaySeconds||120)) : 0;

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/binary"
 	"encoding/json"
+	"image"
 	"image/png"
 	"math"
 	"os"
@@ -50,8 +51,10 @@ func TestRenderStats(t *testing.T) {
 			o.Opacity = 0
 			return o
 		}(), 1},
-		"medium": {sampleLikeRTSS(), layoutOpts("medium"), 1},
-		"simple": {sampleLikeRTSS(), layoutOpts("simple"), 1},
+		"medium":        {sampleLikeRTSS(), layoutOpts("medium"), 1},
+		"notitle":       {sampleLikeRTSS(), func() StatsOptions { o := all; o.Title = false; return o }(), 1},
+		"simplenotitle": {sampleLikeRTSS(), func() StatsOptions { o := layoutOpts("simple"); o.Title = false; return o }(), 1},
+		"simple":        {sampleLikeRTSS(), layoutOpts("simple"), 1},
 		"custom": {sampleLikeRTSS(), func() StatsOptions {
 			s := DefaultSettings("/v")
 			s.StatsLayout = "custom"
@@ -72,7 +75,7 @@ func TestRenderStats(t *testing.T) {
 	for name, c := range cases {
 		img := RenderStats(c.s, c.o, c.k)
 		b := img.Bounds()
-		if b.Dx() < 100 || b.Dy() < 30 {
+		if b.Dx() < 80 || b.Dy() < 30 {
 			t.Errorf("%s: tiny %v", name, b)
 		}
 		for i := 0; i < len(img.Pix); i += 4 {
@@ -421,3 +424,40 @@ func TestStatsFonts(t *testing.T) {
 }
 
 func all() StatsOptions { return StatsOptionsOf(DefaultSettings("/v")) }
+
+func TestStatsTitle(t *testing.T) {
+	if !all().Title {
+		t.Error("title should default on")
+	}
+	old := DefaultSettings("/v") // a 2.13.0 settings file has no statsTitle: stays on
+	json.Unmarshal([]byte(`{"statsLayout":"simple"}`), &old)
+	if !StatsOptionsOf(old).Title {
+		t.Error("missing statsTitle should stay on")
+	}
+	on, off := layoutOpts("simple"), layoutOpts("simple")
+	off.Title = false
+	a, b := RenderStats(sampleLikeRTSS(), on, 1), RenderStats(sampleLikeRTSS(), off, 1)
+	if b.Bounds().Dx() >= a.Bounds().Dx() {
+		t.Errorf("simple without the name should be narrower: %v vs %v", b.Bounds(), a.Bounds())
+	}
+	// With the table, the width stays and the name's area is empty.
+	full, bare := all(), all()
+	bare.Title = false
+	f, n := RenderStats(sampleLikeRTSS(), full, 1), RenderStats(sampleLikeRTSS(), bare, 1)
+	if f.Bounds() != n.Bounds() {
+		t.Errorf("sizes %v %v", f.Bounds(), n.Bounds())
+	}
+	ink := func(img *image.RGBA) (sum int) {
+		for y := 12; y < 34; y++ {
+			for x := 10; x < 90; x++ {
+				if img.Pix[img.PixOffset(x, y)] > 150 {
+					sum++
+				}
+			}
+		}
+		return
+	}
+	if ink(f) == 0 || ink(n) != 0 {
+		t.Errorf("name ink %d / %d", ink(f), ink(n))
+	}
+}

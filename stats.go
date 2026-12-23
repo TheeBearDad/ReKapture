@@ -86,6 +86,7 @@ type StatsOptions struct {
 	HotGPU        float64 // °C
 	HotCPU        float64 // °C
 	HotCore       float64 // %
+	Title         bool    // game name next to FPS
 	When          string  // games|always
 	InClips       bool
 	HideAntiCheat bool
@@ -96,7 +97,7 @@ func StatsOptionsOf(s Settings) StatsOptions {
 	s.StatsFont = StatsFontByID(s.StatsFont).ID
 	return StatsOptions{Enabled: s.StatsEnabled, Corner: s.StatsCorner, Size: s.StatsSize, Opacity: s.StatsOpacity,
 		Rows: visible(s.StatsRows), Cols: visible(s.StatsColumns), Font: s.StatsFont, Colors: s.StatsColors,
-		HotGPU: float64(s.StatsHotGPU), HotCPU: float64(s.StatsHotCPU), HotCore: float64(s.StatsHotCore),
+		HotGPU: float64(s.StatsHotGPU), HotCPU: float64(s.StatsHotCPU), HotCore: float64(s.StatsHotCore), Title: s.StatsTitle,
 		When: s.StatsWhen, InClips: s.StatsInClips, HideAntiCheat: s.StatsHideAntiCheat}
 }
 

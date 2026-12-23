@@ -214,6 +214,10 @@ func RenderStats(s StatsSample, o StatsOptions, k float64) *image.RGBA {
 	}
 	if len(cols) == 0 {
 		W = 190 * stretch
+		if !o.Title {
+			// Just the FPS readout: room for three digits.
+			W = pad*2 + float64(m.width("000", "Bold", 30)+m.width("FPS", "SemiBold", 12)+3) + 4
+		}
 	}
 	titleH, graphH, headH, rowH := 30.0, 24.0, 20.0, 20.0
 	H := pad
@@ -255,7 +259,7 @@ func RenderStats(s StatsSample, o StatsOptions, k float64) *image.RGBA {
 	for _, r := range o.Rows {
 		switch r {
 		case "fps":
-			d.titleRow(s, W, pad, y, cLabel, cFPS)
+			d.titleRow(s, o.Title, W, pad, y, cLabel, cFPS)
 			y += titleH
 		case "graph":
 			drawFrameGraph(img, image.Rect(d.px(pad), d.px(y+3), d.px(W-pad), d.px(y+graphH-5)), s.Frametimes, cGraph)
@@ -287,8 +291,9 @@ func RenderStats(s StatsSample, o StatsOptions, k float64) *image.RGBA {
 	return img
 }
 
-// titleRow draws the game name on the left and the FPS readout on the right.
-func (d *osd) titleRow(s StatsSample, W, pad, y float64, cLabel, cFPS color.NRGBA) {
+// titleRow draws the game name (unless turned off) on the left and the FPS
+// readout on the right.
+func (d *osd) titleRow(s StatsSample, showTitle bool, W, pad, y float64, cLabel, cFPS color.NRGBA) {
 	title := s.Title
 	if title == "" {
 		title = "—"
@@ -306,7 +311,9 @@ func (d *osd) titleRow(s StatsSample, W, pad, y float64, cLabel, cFPS color.NRGB
 		}
 		title = strings.TrimSpace(string(rs)) + "…"
 	}
-	d.text(title, d.px(pad), d.px(y+19), "Medium", 14, cLabel)
+	if showTitle {
+		d.text(title, d.px(pad), d.px(y+19), "Medium", 14, cLabel)
+	}
 	right := d.px(W - pad)
 	if fpsTxt != "" {
 		fw := d.width("FPS", "SemiBold", 12)

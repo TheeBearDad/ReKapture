@@ -123,6 +123,7 @@ type Settings struct {
 	StatsHotGPU        int          `json:"statsHotGpu"`  // °C at which the GPU temperature turns red
 	StatsHotCPU        int          `json:"statsHotCpu"`  // °C, CPU temperature
 	StatsHotCore       int          `json:"statsHotCore"` // %, busiest CPU core
+	StatsTitle         bool         `json:"statsTitle"`   // game name next to FPS
 	StatsWhen          string       `json:"statsWhen"`    // games|always
 	StatsInClips       bool         `json:"statsInClips"`
 	StatsHideAntiCheat bool         `json:"statsHideAntiCheat"`
@@ -279,6 +280,7 @@ func DefaultSettings(videosDir string) Settings {
 		StatsHotGPU:        80,
 		StatsHotCPU:        80,
 		StatsHotCore:       90,
+		StatsTitle:         true,
 		StatsHideAntiCheat: true,
 		HotkeyStats:        Hotkey{Mods: modAlt | modShift, Key: 0x53 /* S */},
 		DockCorner:         "br",

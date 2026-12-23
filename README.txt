@@ -198,6 +198,8 @@ Performance overlay
   corner over your game.
 - Layouts: Simple (just FPS), Medium (FPS, temperatures, and GPU and CPU
   usage) or Detailed (everything, the default).
+- "Show the game name" turns the game's name next to FPS on or off (also in
+  the editor, under Rows).
 - "Edit overlay..." opens the editor, with a live preview:
     Rows and columns: tick what to show, and drag them (or use the arrows)
       into any order. Changing what shows makes the layout "Custom".
