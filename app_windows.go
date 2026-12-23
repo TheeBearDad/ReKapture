@@ -31,7 +31,7 @@ import (
 //go:embed ui/index.html
 var indexHTML string
 
-const appVersion = "2.13.1"
+const appVersion = "2.13.2"
 
 const (
 	wmClose     = 0x0010
@@ -835,7 +835,7 @@ func (a *App) bind() {
 		o := StatsOptionsOf(s)
 		o.Enabled = true
 		var buf bytes.Buffer
-		png.Encode(&buf, RenderStats(DemoStats(i.GPU, i.CPU), o, StatsScale(o.Size)))
+		png.Encode(&buf, RenderStats(DemoStats(i.GPU, i.CPU), o, o.Scale))
 		return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 	})
 	w.Bind("glStatsFonts", func() []StatsFont { return AvailableStatsFonts() })

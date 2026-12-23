@@ -84,7 +84,13 @@ func hexRGB(h string) color.NRGBA {
 	return color.NRGBA{r, g, b, 255}
 }
 
-// StatsScale is the overlay's size for a size setting, before DPI scaling.
+// The size slider's range, in percent.
+const (
+	StatsScaleMin = 40
+	StatsScaleMax = 300
+)
+
+// StatsScale is the size a 2.12/2.13 size setting meant, before DPI scaling.
 func StatsScale(size string) float64 {
 	switch size {
 	case "small":

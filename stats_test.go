@@ -461,3 +461,39 @@ func TestStatsTitle(t *testing.T) {
 		t.Errorf("name ink %d / %d", ink(f), ink(n))
 	}
 }
+
+func TestStatsScale(t *testing.T) {
+	if all().Scale != 1 {
+		t.Errorf("default scale %v", all().Scale)
+	}
+	for size, want := range map[string]int{"small": 85, "medium": 100, "large": 130} {
+		old := DefaultSettings("/v")
+		json.Unmarshal([]byte(`{"statsSize":"`+size+`","statsScale":0}`), &old)
+		old.Normalize(DefaultSettings("/v"))
+		if old.StatsScale != want {
+			t.Errorf("%s -> %d", size, old.StatsScale)
+		}
+	}
+	s := DefaultSettings("/v")
+	for in, want := range map[int]int{5: StatsScaleMin, 999: StatsScaleMax, 175: 175} {
+		s.StatsScale = in
+		s.Normalize(DefaultSettings("/v"))
+		if s.StatsScale != want {
+			t.Errorf("%d -> %d", in, s.StatsScale)
+		}
+	}
+	o := all()
+	tiny := RenderStats(sampleLikeRTSS(), o, float64(StatsScaleMin)/100).Bounds()
+	huge := RenderStats(sampleLikeRTSS(), o, float64(StatsScaleMax)/100).Bounds()
+	base := RenderStats(sampleLikeRTSS(), o, 1).Bounds()
+	if tiny.Dx() >= base.Dx()/2 || huge.Dx() < base.Dx()*5/2 {
+		t.Errorf("tiny %v base %v huge %v", tiny, base, huge)
+	}
+	if out := os.Getenv("GL_ICON_OUT"); out != "" {
+		for name, k := range map[string]float64{"tiny": 0.4, "huge": 3} {
+			f, _ := os.Create(filepath.Join(out, "stats-scale-"+name+".png"))
+			png.Encode(f, RenderStats(sampleLikeRTSS(), o, k))
+			f.Close()
+		}
+	}
+}

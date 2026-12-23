@@ -77,7 +77,7 @@ func NoStats() StatsSample {
 type StatsOptions struct {
 	Enabled       bool
 	Corner        string   // tl|tr|bl|br
-	Size          string   // small|medium|large
+	Scale         float64  // overall size (1 = 100%), before DPI
 	Opacity       int      // background, 0..100
 	Rows          []string // shown rows, top to bottom
 	Cols          []string // shown columns, left to right
@@ -95,10 +95,18 @@ type StatsOptions struct {
 func StatsOptionsOf(s Settings) StatsOptions {
 	normalizeStatsLayout(&s) // rows and columns filled in
 	s.StatsFont = StatsFontByID(s.StatsFont).ID
-	return StatsOptions{Enabled: s.StatsEnabled, Corner: s.StatsCorner, Size: s.StatsSize, Opacity: s.StatsOpacity,
+	return StatsOptions{Enabled: s.StatsEnabled, Corner: s.StatsCorner, Scale: statsScaleOf(s), Opacity: s.StatsOpacity,
 		Rows: visible(s.StatsRows), Cols: visible(s.StatsColumns), Font: s.StatsFont, Colors: s.StatsColors,
 		HotGPU: float64(s.StatsHotGPU), HotCPU: float64(s.StatsHotCPU), HotCore: float64(s.StatsHotCore), Title: s.StatsTitle,
 		When: s.StatsWhen, InClips: s.StatsInClips, HideAntiCheat: s.StatsHideAntiCheat}
+}
+
+// statsScaleOf is the overall size: the slider, or a 2.12 size if unset.
+func statsScaleOf(s Settings) float64 {
+	if s.StatsScale == 0 {
+		return StatsScale(s.StatsSize)
+	}
+	return float64(clamp(s.StatsScale, StatsScaleMin, StatsScaleMax)) / 100
 }
 
 // Shows reports whether a row or column is on.

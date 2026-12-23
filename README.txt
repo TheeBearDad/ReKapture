@@ -208,7 +208,9 @@ Performance overlay
     Turns red at: the GPU and CPU temperatures and the busiest CPU core
       usage where values switch to the hot color (80 °C, 80 °C, 90%).
     "Reset to default" puts everything back.
-- Also pick the corner, size, background, and whether it shows only while
+- Size: drag the slider from 40% (really tiny) to 300% (really large);
+  Reset puts it back to 100%. It's on top of Windows display scaling.
+- Also pick the corner, background, and whether it shows only while
   playing or all the time.
 - It never touches the game: no injection, no hooks. FPS comes from Intel
   PresentMon, which reads the frame events Windows already logs. GPU numbers

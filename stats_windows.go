@@ -738,7 +738,7 @@ func (w *statsWin) tick() {
 	s.FPS, s.Frametimes = w.frames.FPS(uint32(fg.PID), now)
 	mon, _, _ := pMonitorFromWindow.Call(uintptr(windows.GetForegroundWindow()), 2)
 	full, scale := monitorRect(mon)
-	img := RenderStats(s, o, StatsScale(o.Size)*scale)
+	img := RenderStats(s, o, o.Scale*scale)
 	margin := int(12 * scale)
 	sz := img.Rect.Size()
 	var pos image.Point

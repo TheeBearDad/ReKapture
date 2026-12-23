@@ -106,7 +106,8 @@ type Settings struct {
 	// Performance overlay (FPS, GPU, CPU, memory).
 	StatsEnabled bool   `json:"statsEnabled"`
 	StatsCorner  string `json:"statsCorner"`  // tl|tr|bl|br
-	StatsSize    string `json:"statsSize"`    // small|medium|large
+	StatsSize    string `json:"statsSize"`    // 2.12 size, read once into StatsScale
+	StatsScale   int    `json:"statsScale"`   // overall size, % (40..300)
 	StatsOpacity int    `json:"statsOpacity"` // background, 0..100
 	// What it shows. Since 2.13 the layout lives in StatsLayout/Rows/Columns;
 	// these five are read once to carry over a 2.12 choice.
@@ -268,6 +269,7 @@ func DefaultSettings(videosDir string) Settings {
 		ScreenPrompt:       true,
 		StatsCorner:        "tl",
 		StatsSize:          "medium",
+		StatsScale:         100,
 		StatsOpacity:       55,
 		StatsFPS:           true,
 		StatsGraph:         true,
@@ -444,6 +446,10 @@ func (s *Settings) Normalize(def Settings) {
 	}
 	s.StatsCorner = oneOf(s.StatsCorner, []string{"tl", "tr", "bl", "br"}, def.StatsCorner)
 	s.StatsSize = oneOf(s.StatsSize, []string{"small", "medium", "large"}, def.StatsSize)
+	if s.StatsScale == 0 { // from a 2.13 or older file: carry the size over
+		s.StatsScale = int(math.Round(StatsScale(s.StatsSize) * 100))
+	}
+	s.StatsScale = clamp(s.StatsScale, StatsScaleMin, StatsScaleMax)
 	s.StatsWhen = oneOf(s.StatsWhen, []string{"games", "always"}, def.StatsWhen)
 	s.StatsOpacity = clamp(s.StatsOpacity, 0, 100)
 	normalizeStatsLayout(s)
