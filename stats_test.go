@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/binary"
+	"encoding/json"
 	"image/png"
 	"math"
 	"os"
@@ -41,8 +42,25 @@ func TestRenderStats(t *testing.T) {
 			s.CPUTemp, s.CPUPower, s.FPS, s.Frametimes = math.NaN(), math.NaN(), math.NaN(), nil
 			return s
 		}(), all, 1},
-		"fpsonly": {sampleLikeRTSS(), func() StatsOptions { o := all; o.GPU, o.CPU, o.Mem = false, false, false; return o }(), 1},
-		"gpuonly": {sampleLikeRTSS(), func() StatsOptions { o := all; o.CPU, o.Graph = false, false; o.Opacity = 0; return o }(), 1},
+		"fpsonly": {sampleLikeRTSS(), func() StatsOptions { o := all; o.Rows = []string{"fps", "graph"}; return o }(), 1},
+		"gpuonly": {sampleLikeRTSS(), func() StatsOptions {
+			o := all
+			o.Cols = []string{"gpu"}
+			o.Rows = []string{"fps", "clock", "temp", "power", "usage", "memory"}
+			o.Opacity = 0
+			return o
+		}(), 1},
+		"medium": {sampleLikeRTSS(), layoutOpts("medium"), 1},
+		"simple": {sampleLikeRTSS(), layoutOpts("simple"), 1},
+		"custom": {sampleLikeRTSS(), func() StatsOptions {
+			s := DefaultSettings("/v")
+			s.StatsLayout = "custom"
+			s.StatsRows = []StatsItem{{"usage", true}, {"temp", true}, {"fps", true}, {"graph", true}, {"clock", false}}
+			s.StatsColumns = []StatsItem{{"cpu", true}, {"gpu", true}}
+			s.StatsColors = StatsPalette{GPU: "#FFB020", CPU: "#C77DFF", FPS: "#FFFFFF", Graph: "#FFB020", Hot: "#00E5FF"}
+			s.StatsHotCPU, s.StatsHotCore = 70, 95
+			return StatsOptionsOf(s)
+		}(), 1},
 		"longname": {func() StatsSample {
 			s := sampleLikeRTSS()
 			s.Title = "The Elder Scrolls V: Skyrim Special Edition"
@@ -273,7 +291,9 @@ func TestCPULoadAndClock(t *testing.T) {
 func TestStatsSettings(t *testing.T) {
 	d := DefaultSettings("/v")
 	o := StatsOptionsOf(d)
-	if o.Enabled || o.Corner != "tl" || !o.FPS || !o.Graph || !o.GPU || !o.CPU || !o.Mem || o.When != "games" || o.InClips || !o.HideAntiCheat {
+	if o.Enabled || o.Corner != "tl" || strings.Join(o.Rows, ",") != "fps,graph,clock,temp,power,usage,memory" ||
+		strings.Join(o.Cols, ",") != "gpu,cpu" || o.Font != "barlow" || o.Colors != DefaultStatsPalette() ||
+		o.HotGPU != 80 || o.HotCPU != 80 || o.HotCore != 90 || o.When != "games" || o.InClips || !o.HideAntiCheat {
 		t.Errorf("defaults %+v", o)
 	}
 	if HotkeyString(d.HotkeyStats) != "Alt+Shift+S" {
@@ -289,3 +309,115 @@ func TestStatsSettings(t *testing.T) {
 		t.Error("presentmon args")
 	}
 }
+
+func layoutOpts(name string) StatsOptions {
+	s := DefaultSettings("/v")
+	s.StatsLayout = name
+	return StatsOptionsOf(s)
+}
+
+func TestStatsLayouts(t *testing.T) {
+	for name, want := range map[string]string{"detailed": "fps,graph,clock,temp,power,usage,memory", "medium": "fps,temp,usage", "simple": "fps"} {
+		if got := strings.Join(layoutOpts(name).Rows, ","); got != want {
+			t.Errorf("%s rows %s", name, got)
+		}
+	}
+	// A ready-made layout keeps the user's order.
+	s := DefaultSettings("/v")
+	s.StatsLayout = "medium"
+	s.StatsRows = []StatsItem{{"usage", false}, {"fps", false}, {"temp", false}}
+	s.Normalize(DefaultSettings("/v"))
+	if got := strings.Join(visible(s.StatsRows), ","); got != "usage,fps,temp" || len(s.StatsRows) != len(StatsRowIDs) {
+		t.Errorf("order %s %+v", got, s.StatsRows)
+	}
+	// Custom with nothing on still shows FPS; junk and duplicates go.
+	s.StatsLayout = "custom"
+	s.StatsRows = []StatsItem{{"temp", false}, {"bogus", true}, {"temp", true}}
+	s.StatsColumns = []StatsItem{{"cpu", true}, {"cpu", false}}
+	s.Normalize(DefaultSettings("/v"))
+	if got := strings.Join(visible(s.StatsRows), ","); got != "fps" || s.StatsRows[0].ID != "temp" {
+		t.Errorf("empty custom %+v", s.StatsRows)
+	}
+	if len(s.StatsColumns) != 2 || s.StatsColumns[0] != (StatsItem{"cpu", true}) || s.StatsColumns[1].ID != "gpu" {
+		t.Errorf("columns %+v", s.StatsColumns)
+	}
+	if DetectStatsLayout(s.StatsRows, s.StatsColumns) != "custom" {
+		t.Error("detect custom")
+	}
+	// Carry-over from 2.12: memory and graph were off.
+	var old Settings
+	json.Unmarshal([]byte(`{"statsFps":true,"statsGraph":false,"statsGpu":true,"statsCpu":true,"statsMemory":false}`), &old)
+	old.StatsLayout = "detailed" // what loading over the defaults leaves
+	old.Normalize(DefaultSettings("/v"))
+	if got := strings.Join(visible(old.StatsRows), ","); got != "fps,clock,temp,power,usage" || old.StatsLayout != "custom" {
+		t.Errorf("2.12 carry-over %s %s", got, old.StatsLayout)
+	}
+	var plain Settings
+	json.Unmarshal([]byte(`{"statsFps":true,"statsGraph":true,"statsGpu":true,"statsCpu":true,"statsMemory":true}`), &plain)
+	plain.StatsLayout = "detailed"
+	plain.Normalize(DefaultSettings("/v"))
+	if plain.StatsLayout != "detailed" {
+		t.Errorf("2.12 default -> %s", plain.StatsLayout)
+	}
+	// Colors, limits, font cleaned.
+	s.StatsColors = StatsPalette{GPU: "red", CPU: "#abcdef"}
+	s.StatsHotGPU, s.StatsHotCPU, s.StatsHotCore, s.StatsFont = 500, 0, 3, "comic"
+	s.Normalize(DefaultSettings("/v"))
+	if s.StatsColors.GPU != "#8CCB2E" || s.StatsColors.CPU != "#ABCDEF" || s.StatsHotGPU != 120 || s.StatsHotCPU != 80 || s.StatsHotCore != 10 || s.StatsFont != "barlow" {
+		t.Errorf("cleanup %+v %d %d %d %s", s.StatsColors, s.StatsHotGPU, s.StatsHotCPU, s.StatsHotCore, s.StatsFont)
+	}
+	if !layoutOpts("simple").NeedsFPS() {
+		t.Error("simple needs fps")
+	}
+	o := layoutOpts("detailed")
+	o.Rows = []string{"temp"}
+	if o.NeedsFPS() {
+		t.Error("temp only needs no fps")
+	}
+}
+
+func TestStatsFonts(t *testing.T) {
+	dir := t.TempDir()
+	old := SystemFontsDir
+	defer func() { SystemFontsDir = old }()
+	SystemFontsDir = dir
+	if got := AvailableStatsFonts(); len(got) != 1 || got[0].ID != "barlow" {
+		t.Errorf("no windows fonts: %+v", got)
+	}
+	src := "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+	b, err := os.ReadFile(src)
+	if err != nil {
+		t.Skip("no test font")
+	}
+	for _, n := range []string{"verdana.ttf", "verdanab.ttf"} {
+		os.WriteFile(filepath.Join(dir, n), b, 0o644)
+	}
+	os.WriteFile(filepath.Join(dir, "arial.ttf"), []byte("not a font"), 0o644)
+	ids := []string{}
+	for _, f := range AvailableStatsFonts() {
+		ids = append(ids, f.ID)
+	}
+	if strings.Join(ids, ",") != "barlow,arial,verdana" {
+		t.Errorf("fonts %v", ids)
+	}
+	wide := layoutOpts("detailed")
+	wide.Font = "verdana"
+	broken := wide
+	broken.Font = "arial" // unreadable: falls back to the built-in font
+	a := RenderStats(sampleLikeRTSS(), all(), 1).Bounds()
+	v := RenderStats(sampleLikeRTSS(), wide, 1).Bounds()
+	br := RenderStats(sampleLikeRTSS(), broken, 1).Bounds()
+	if v.Dx() <= a.Dx() {
+		t.Errorf("wide font should widen: %v vs %v", v, a)
+	}
+	if br != a {
+		t.Errorf("broken font %v vs %v", br, a)
+	}
+	if out := os.Getenv("GL_ICON_OUT"); out != "" {
+		f, _ := os.Create(filepath.Join(out, "stats-verdana.png"))
+		png.Encode(f, RenderStats(sampleLikeRTSS(), wide, 1))
+		f.Close()
+	}
+}
+
+func all() StatsOptions { return StatsOptionsOf(DefaultSettings("/v")) }

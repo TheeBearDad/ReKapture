@@ -31,7 +31,7 @@ import (
 //go:embed ui/index.html
 var indexHTML string
 
-const appVersion = "2.12.0"
+const appVersion = "2.13.0"
 
 const (
 	wmClose     = 0x0010
@@ -838,6 +838,7 @@ func (a *App) bind() {
 		png.Encode(&buf, RenderStats(DemoStats(i.GPU, i.CPU), o, StatsScale(o.Size)))
 		return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 	})
+	w.Bind("glStatsFonts", func() []StatsFont { return AvailableStatsFonts() })
 	w.Bind("glGrantFPS", func() {
 		go func() { // waits on a Windows prompt: keep the UI responsive
 			msg := ""

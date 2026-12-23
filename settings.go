@@ -104,19 +104,29 @@ type Settings struct {
 	ScreenResolutions map[string]string `json:"screenResolutions"`
 	LastScreen        string            `json:"lastScreen"` // set by the engine
 	// Performance overlay (FPS, GPU, CPU, memory).
-	StatsEnabled       bool   `json:"statsEnabled"`
-	StatsCorner        string `json:"statsCorner"`  // tl|tr|bl|br
-	StatsSize          string `json:"statsSize"`    // small|medium|large
-	StatsOpacity       int    `json:"statsOpacity"` // background, 0..100
-	StatsFPS           bool   `json:"statsFps"`
-	StatsGraph         bool   `json:"statsGraph"`
-	StatsGPU           bool   `json:"statsGpu"`
-	StatsCPU           bool   `json:"statsCpu"`
-	StatsMemory        bool   `json:"statsMemory"`
-	StatsWhen          string `json:"statsWhen"` // games|always
-	StatsInClips       bool   `json:"statsInClips"`
-	StatsHideAntiCheat bool   `json:"statsHideAntiCheat"`
-	HotkeyStats        Hotkey `json:"hotkeyStats"`
+	StatsEnabled bool   `json:"statsEnabled"`
+	StatsCorner  string `json:"statsCorner"`  // tl|tr|bl|br
+	StatsSize    string `json:"statsSize"`    // small|medium|large
+	StatsOpacity int    `json:"statsOpacity"` // background, 0..100
+	// What it shows. Since 2.13 the layout lives in StatsLayout/Rows/Columns;
+	// these five are read once to carry over a 2.12 choice.
+	StatsFPS           bool         `json:"statsFps"`
+	StatsGraph         bool         `json:"statsGraph"`
+	StatsGPU           bool         `json:"statsGpu"`
+	StatsCPU           bool         `json:"statsCpu"`
+	StatsMemory        bool         `json:"statsMemory"`
+	StatsLayout        string       `json:"statsLayout"`  // detailed|medium|simple|custom
+	StatsRows          []StatsItem  `json:"statsRows"`    // rows top to bottom, each shown or not
+	StatsColumns       []StatsItem  `json:"statsColumns"` // gpu, cpu, left to right
+	StatsFont          string       `json:"statsFont"`    // a StatsFonts id; "" = built in
+	StatsColors        StatsPalette `json:"statsColors"`
+	StatsHotGPU        int          `json:"statsHotGpu"`  // °C at which the GPU temperature turns red
+	StatsHotCPU        int          `json:"statsHotCpu"`  // °C, CPU temperature
+	StatsHotCore       int          `json:"statsHotCore"` // %, busiest CPU core
+	StatsWhen          string       `json:"statsWhen"`    // games|always
+	StatsInClips       bool         `json:"statsInClips"`
+	StatsHideAntiCheat bool         `json:"statsHideAntiCheat"`
+	HotkeyStats        Hotkey       `json:"hotkeyStats"`
 	// Programs ReKapture never captures.
 	BlockedApps []BlockedApp `json:"blockedApps"`
 
@@ -264,6 +274,11 @@ func DefaultSettings(videosDir string) Settings {
 		StatsCPU:           true,
 		StatsMemory:        true,
 		StatsWhen:          "games",
+		StatsLayout:        "detailed",
+		StatsColors:        DefaultStatsPalette(),
+		StatsHotGPU:        80,
+		StatsHotCPU:        80,
+		StatsHotCore:       90,
 		StatsHideAntiCheat: true,
 		HotkeyStats:        Hotkey{Mods: modAlt | modShift, Key: 0x53 /* S */},
 		DockCorner:         "br",
@@ -429,6 +444,19 @@ func (s *Settings) Normalize(def Settings) {
 	s.StatsSize = oneOf(s.StatsSize, []string{"small", "medium", "large"}, def.StatsSize)
 	s.StatsWhen = oneOf(s.StatsWhen, []string{"games", "always"}, def.StatsWhen)
 	s.StatsOpacity = clamp(s.StatsOpacity, 0, 100)
+	normalizeStatsLayout(s)
+	s.StatsFont = StatsFontByID(s.StatsFont).ID
+	s.StatsColors = s.StatsColors.Clean()
+	if s.StatsHotGPU == 0 {
+		s.StatsHotGPU = def.StatsHotGPU
+	}
+	if s.StatsHotCPU == 0 {
+		s.StatsHotCPU = def.StatsHotCPU
+	}
+	if s.StatsHotCore == 0 {
+		s.StatsHotCore = def.StatsHotCore
+	}
+	s.StatsHotGPU, s.StatsHotCPU, s.StatsHotCore = clamp(s.StatsHotGPU, 30, 120), clamp(s.StatsHotCPU, 30, 120), clamp(s.StatsHotCore, 10, 100)
 	s.ScreenshotFormat = oneOf(s.ScreenshotFormat, []string{"png", "jpg"}, "png")
 }
 

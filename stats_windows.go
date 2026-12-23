@@ -23,6 +23,12 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
+func init() {
+	if win := os.Getenv("WINDIR"); win != "" {
+		SystemFontsDir = filepath.Join(win, "Fonts")
+	}
+}
+
 // The performance overlay's window and data collection. Nothing here opens
 // the game process or loads a driver: FPS comes from PresentMon (Windows
 // event tracing), GPU numbers from NVIDIA's NVML, CPU and memory from
@@ -109,7 +115,7 @@ func (w *statsWin) start(host uintptr) {
 func (w *statsWin) Apply(s Settings) {
 	w.mu.Lock()
 	w.opts = StatsOptionsOf(s)
-	want, wantFPS := w.opts.Enabled, w.opts.FPS
+	want, wantFPS := w.opts.Enabled, w.opts.NeedsFPS()
 	run := w.running
 	w.mu.Unlock()
 	if want && !run {
@@ -477,7 +483,7 @@ func (w *statsWin) runPresentMon(stop chan struct{}) {
 		default:
 		}
 		w.mu.Lock()
-		wantFPS := w.opts.FPS
+		wantFPS := w.opts.NeedsFPS()
 		granted := w.granted
 		w.mu.Unlock()
 		if !wantFPS {

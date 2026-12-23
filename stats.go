@@ -76,21 +76,35 @@ func NoStats() StatsSample {
 // StatsOptions is what the overlay needs from the settings.
 type StatsOptions struct {
 	Enabled       bool
-	Corner        string // tl|tr|bl|br
-	Size          string // small|medium|large
-	Opacity       int    // background, 0..100
-	FPS, Graph    bool
-	GPU, CPU, Mem bool
-	When          string // games|always
+	Corner        string   // tl|tr|bl|br
+	Size          string   // small|medium|large
+	Opacity       int      // background, 0..100
+	Rows          []string // shown rows, top to bottom
+	Cols          []string // shown columns, left to right
+	Font          string   // StatsFonts id
+	Colors        StatsPalette
+	HotGPU        float64 // °C
+	HotCPU        float64 // °C
+	HotCore       float64 // %
+	When          string  // games|always
 	InClips       bool
 	HideAntiCheat bool
 }
 
 func StatsOptionsOf(s Settings) StatsOptions {
+	normalizeStatsLayout(&s) // rows and columns filled in
+	s.StatsFont = StatsFontByID(s.StatsFont).ID
 	return StatsOptions{Enabled: s.StatsEnabled, Corner: s.StatsCorner, Size: s.StatsSize, Opacity: s.StatsOpacity,
-		FPS: s.StatsFPS, Graph: s.StatsGraph, GPU: s.StatsGPU, CPU: s.StatsCPU, Mem: s.StatsMemory,
+		Rows: visible(s.StatsRows), Cols: visible(s.StatsColumns), Font: s.StatsFont, Colors: s.StatsColors,
+		HotGPU: float64(s.StatsHotGPU), HotCPU: float64(s.StatsHotCPU), HotCore: float64(s.StatsHotCore),
 		When: s.StatsWhen, InClips: s.StatsInClips, HideAntiCheat: s.StatsHideAntiCheat}
 }
+
+// Shows reports whether a row or column is on.
+func (o StatsOptions) Shows(id string) bool { return has(o.Rows, id) || has(o.Cols, id) }
+
+// NeedsFPS reports whether frames must be counted (the FPS readout or graph).
+func (o StatsOptions) NeedsFPS() bool { return o.Shows("fps") || o.Shows("graph") }
 
 // ---------- names ----------
 

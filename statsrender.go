@@ -1,9 +1,11 @@
 package main
 
 // Drawing the performance overlay. The look follows the classic on-screen
-// display: a big red FPS readout, a frame-time line, and a GPU column in
-// green next to a CPU column in blue, with hot values turning red. Text is
-// Barlow Semi Condensed (SIL Open Font License, fonts/OFL.txt), embedded.
+// display by default: a big red FPS readout, a frame-time line, and a GPU
+// column in green next to a CPU column in blue, with hot values turning
+// red. Rows, columns, colors, limits and font are all settings. The
+// built-in font is Barlow Semi Condensed (SIL Open Font License,
+// fonts/OFL.txt), embedded; other fonts are read from Windows.
 
 import (
 	"embed"
@@ -11,6 +13,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"os"
 	"strings"
 	"sync"
 
@@ -20,33 +23,49 @@ import (
 )
 
 //go:embed fonts/BarlowSemiCondensed-Medium.ttf fonts/BarlowSemiCondensed-SemiBold.ttf fonts/BarlowSemiCondensed-Bold.ttf
-var statsFonts embed.FS
+var statsFontFS embed.FS
 
 var (
-	fontOnce  sync.Once
-	fontFiles = map[string]*opentype.Font{}
-	faceMu    sync.Mutex
-	faces     = map[string]font.Face{}
+	fontMu    sync.Mutex
+	fontFiles = map[string]*opentype.Font{} // "font/weight"
+	faces     = map[string]font.Face{}      // "font/weight/size"
 )
 
-func statsFace(weight string, px float64) font.Face {
-	fontOnce.Do(func() {
-		for _, w := range []string{"Medium", "SemiBold", "Bold"} {
-			b, err := statsFonts.ReadFile("fonts/BarlowSemiCondensed-" + w + ".ttf")
-			if err == nil {
-				if f, err := opentype.Parse(b); err == nil {
-					fontFiles[w] = f
-				}
-			}
+// loadFont returns one weight of an overlay font: the embedded Barlow, or a
+// Windows font read from the Fonts folder. A font that can't be read falls
+// back to Barlow. Call with fontMu held.
+func loadFont(id, weight string) *opentype.Font {
+	key := id + "/" + weight
+	if f, ok := fontFiles[key]; ok {
+		return f
+	}
+	var f *opentype.Font
+	if p := StatsFontByID(id).file(weight); p != "" && id != "barlow" {
+		if b, err := os.ReadFile(p); err == nil {
+			f, _ = opentype.Parse(b)
 		}
-	})
-	key := fmt.Sprintf("%s/%.1f", weight, px)
-	faceMu.Lock()
-	defer faceMu.Unlock()
+	}
+	if f == nil {
+		if b, err := statsFontFS.ReadFile("fonts/BarlowSemiCondensed-" + weight + ".ttf"); err == nil {
+			f, _ = opentype.Parse(b)
+		}
+	}
+	fontFiles[key] = f
+	return f
+}
+
+func statsFace(id, weight string, px float64) font.Face {
+	key := fmt.Sprintf("%s/%s/%.1f", id, weight, px)
+	fontMu.Lock()
+	defer fontMu.Unlock()
 	if f, ok := faces[key]; ok {
 		return f
 	}
-	f, err := opentype.NewFace(fontFiles[weight], &opentype.FaceOptions{Size: px, DPI: 72, Hinting: font.HintingNone})
+	ff := loadFont(id, weight)
+	if ff == nil {
+		return nil
+	}
+	f, err := opentype.NewFace(ff, &opentype.FaceOptions{Size: px, DPI: 72, Hinting: font.HintingNone})
 	if err != nil {
 		return nil
 	}
@@ -54,21 +73,16 @@ func statsFace(weight string, px float64) font.Face {
 	return f
 }
 
-// Overlay colors.
-var (
-	osdLabel = color.NRGBA{232, 234, 236, 255}
-	osdGPU   = color.NRGBA{140, 203, 46, 255}
-	osdCPU   = color.NRGBA{75, 163, 240, 255}
-	osdHot   = color.NRGBA{255, 77, 77, 255}
-	osdMuted = color.NRGBA{138, 144, 150, 255}
-	osdFPS   = color.NRGBA{255, 64, 64, 255}
-)
+var osdMuted = color.NRGBA{138, 144, 150, 255}
 
-// Hot thresholds: a value at or above these is drawn red.
-const (
-	hotTempC   = 80
-	hotCoreUse = 90
-)
+// rgb turns #RRGGBB into a color (white if it can't).
+func hexRGB(h string) color.NRGBA {
+	var r, g, b uint8
+	if _, err := fmt.Sscanf(strings.TrimPrefix(h, "#"), "%02x%02x%02x", &r, &g, &b); err != nil {
+		return color.NRGBA{255, 255, 255, 255}
+	}
+	return color.NRGBA{r, g, b, 255}
+}
 
 // StatsScale is the overlay's size for a size setting, before DPI scaling.
 func StatsScale(size string) float64 {
@@ -82,8 +96,10 @@ func StatsScale(size string) float64 {
 }
 
 type osd struct {
-	img *image.RGBA
-	k   float64
+	img  *image.RGBA
+	k    float64
+	font string
+	hot  color.NRGBA
 }
 
 func (o *osd) px(v float64) int { return int(math.Round(v * o.k)) }
@@ -91,7 +107,7 @@ func (o *osd) px(v float64) int { return int(math.Round(v * o.k)) }
 // text draws s with its left edge at x and baseline at y, with a soft
 // shadow so it reads over bright scenes even without a background.
 func (o *osd) text(s string, x, y int, weight string, size float64, c color.NRGBA) int {
-	f := statsFace(weight, size*o.k)
+	f := statsFace(o.font, weight, size*o.k)
 	if f == nil {
 		return 0
 	}
@@ -108,7 +124,7 @@ func (o *osd) text(s string, x, y int, weight string, size float64, c color.NRGB
 }
 
 func (o *osd) width(s, weight string, size float64) int {
-	f := statsFace(weight, size*o.k)
+	f := statsFace(o.font, weight, size*o.k)
 	if f == nil {
 		return 0
 	}
@@ -139,181 +155,201 @@ func num(v float64, dec int) string {
 	return fmt.Sprintf("%.*f", dec, v)
 }
 
-func hot(v, limit float64, normal color.NRGBA) color.NRGBA {
-	if !math.IsNaN(v) && v >= limit {
-		return osdHot
+func (o *osd) hotColor(v, limit float64, normal color.NRGBA) color.NRGBA {
+	if !math.IsNaN(v) && limit > 0 && v >= limit {
+		return o.hot
 	}
 	return normal
 }
 
-// RenderStats draws the overlay. k is the overall scale (size setting times
-// DPI). The result is premultiplied RGBA for a per-pixel-alpha window.
+var statsRowLabels = map[string]string{"clock": "Clock", "temp": "Temp", "power": "Power", "usage": "Usage", "memory": "Memory"}
+
+// RenderStats draws the overlay: its rows top to bottom and its columns
+// left to right in the order the settings give, in the chosen font and
+// colors. k is the overall scale (size setting times DPI). The result is
+// premultiplied RGBA for a per-pixel-alpha window.
 func RenderStats(s StatsSample, o StatsOptions, k float64) *image.RGBA {
 	if k <= 0 {
 		k = 1
 	}
-	pad, labelW, gpuW, cpuW := 10.0, 66.0, 100.0, 116.0
-	cols := 0
-	if o.GPU {
-		cols++
+	if o.Colors == (StatsPalette{}) {
+		o.Colors = DefaultStatsPalette()
 	}
-	if o.CPU {
-		cols++
+	pal := o.Colors.Clean()
+	cLabel, cGPU, cCPU, cFPS, cGraph := hexRGB(pal.Label), hexRGB(pal.GPU), hexRGB(pal.CPU), hexRGB(pal.FPS), hexRGB(pal.Graph)
+	colColor := map[string]color.NRGBA{"gpu": cGPU, "cpu": cCPU}
+	colName := map[string]string{"gpu": s.GPUName, "cpu": s.CPUName}
+
+	// Measure at k=1 so wider fonts get wider columns.
+	m := &osd{k: 1, font: o.Font}
+	ref := &osd{k: 1, font: "barlow"}
+	stretch := 1.0
+	if a, b := m.width("0000 MHz 88%", "SemiBold", 16), ref.width("0000 MHz 88%", "SemiBold", 16); a > 0 && b > 0 {
+		stretch = math.Max(1, math.Min(1.7, float64(a)/float64(b)))
 	}
-	rows := []string{}
-	if cols > 0 {
-		rows = append(rows, "Clock", "Temp", "Power", "Usage")
-	}
-	if o.Mem && cols > 0 {
-		rows = append(rows, "Memory")
-	}
-	W := pad*2 + labelW
-	if o.GPU {
-		W += gpuW
-	}
-	if o.CPU {
-		W += cpuW
-	}
-	if cols == 0 {
-		W = 190 // FPS only
-	}
-	H := pad
-	titleH, graphH, headH, rowH := 30.0, 24.0, 20.0, 20.0
-	if o.FPS {
-		H += titleH
-		if o.Graph {
-			H += graphH
+	pad := 10.0
+	var table []string
+	for _, r := range o.Rows {
+		if statsRowLabels[r] != "" {
+			table = append(table, r)
 		}
 	}
-	if cols > 0 {
-		H += headH + rowH*float64(len(rows))
+	cols := o.Cols
+	if len(table) == 0 {
+		cols = nil
+	}
+	labelW := 66.0 * stretch
+	for _, r := range table {
+		labelW = math.Max(labelW, float64(m.width(statsRowLabels[r], "Medium", 15))+10)
+	}
+	numAt := 50 * stretch // where numbers end, from the column's left edge
+	colW := map[string]float64{}
+	for _, c := range cols {
+		w := map[string]float64{"gpu": 100, "cpu": 116}[c] * stretch
+		colW[c] = math.Max(w, float64(m.width(colName[c], "SemiBold", 14.5))+16)
+	}
+	W := pad*2 + labelW
+	for _, c := range cols {
+		W += colW[c]
+	}
+	if len(cols) == 0 {
+		W = 190 * stretch
+	}
+	titleH, graphH, headH, rowH := 30.0, 24.0, 20.0, 20.0
+	H := pad
+	headDone := false
+	for _, r := range o.Rows {
+		switch r {
+		case "fps":
+			H += titleH
+		case "graph":
+			H += graphH
+		default:
+			if len(cols) > 0 && statsRowLabels[r] != "" {
+				if !headDone {
+					H += headH
+					headDone = true
+				}
+				H += rowH
+			}
+		}
 	}
 	H += pad * 0.6
 	img := image.NewRGBA(image.Rect(0, 0, int(math.Ceil(W*k)), int(math.Ceil(H*k))))
-	d := &osd{img: img, k: k}
+	d := &osd{img: img, k: k, font: o.Font, hot: hexRGB(pal.Hot)}
 
-	// Background panel.
 	if a := float64(o.Opacity) / 100; a > 0 {
-		r := 7 * k
-		bg := color.NRGBA{14, 16, 18, uint8(a * 255)}
-		roundRect(img, img.Rect, r, bg)
+		bg := hexRGB(pal.Background)
+		bg.A = uint8(a * 255)
+		roundRect(img, img.Rect, 7*k, bg)
 	}
 
+	colX := map[string]float64{}
+	x := pad + labelW
+	for _, c := range cols {
+		colX[c] = x
+		x += colW[c]
+	}
 	y := pad
-	if o.FPS {
-		title := s.Title
-		if title == "" {
-			title = "—"
-		}
-		fpsTxt := num(s.FPS, 0)
-		fpsW := 0
-		if fpsTxt != "" {
-			fpsW = d.width(fpsTxt, "Bold", 30) + d.width("FPS", "SemiBold", 12) + d.px(3)
-		} else {
-			fpsW = d.width("— FPS", "SemiBold", 14)
-		}
-		// Title, shortened to leave room for the FPS readout.
-		room := d.px(W-pad*2) - fpsW - d.px(10)
-		if d.width(title, "Medium", 14) > room {
-			rs := []rune(title)
-			for len(rs) > 1 && d.width(string(rs)+"…", "Medium", 14) > room {
-				rs = rs[:len(rs)-1]
-			}
-			title = strings.TrimSpace(string(rs)) + "…"
-		}
-		d.text(title, d.px(pad), d.px(y+19), "Medium", 14, osdLabel)
-		right := d.px(W - pad)
-		if fpsTxt != "" {
-			fw := d.width("FPS", "SemiBold", 12)
-			d.text("FPS", right-fw, d.px(y+13), "SemiBold", 12, osdLabel)
-			nw := d.width(fpsTxt, "Bold", 30)
-			d.text(fpsTxt, right-fw-d.px(3)-nw, d.px(y+25), "Bold", 30, osdFPS)
-		} else {
-			w := d.width("— FPS", "SemiBold", 14)
-			d.text("— FPS", right-w, d.px(y+19), "SemiBold", 14, osdMuted)
-		}
-		y += titleH
-		if o.Graph {
-			drawFrameGraph(img, image.Rect(d.px(pad), d.px(y+3), d.px(W-pad), d.px(y+graphH-5)), s.Frametimes, osdGPU)
-			y += graphH
-		}
-	}
-	if cols == 0 {
-		return img
-	}
-	gx := pad + labelW // GPU column start
-	cx := gx
-	if o.GPU {
-		cx += gpuW
-	}
-	vx := func(col float64) int { return d.px(col + 50) } // numbers end here
-	// Column headers, centered over each column.
-	head := func(name string, col, w float64, c color.NRGBA) {
-		if name == "" {
-			name = "—"
-		}
-		tw := d.width(name, "SemiBold", 14.5)
-		d.text(name, d.px(col+w/2-6)-tw/2, d.px(y+15), "SemiBold", 14.5, c)
-	}
-	if o.GPU {
-		head(s.GPUName, gx, gpuW, osdGPU)
-	}
-	if o.CPU {
-		head(s.CPUName, cx, cpuW, osdCPU)
-	}
-	y += headH
-	for _, r := range rows {
-		base := d.px(y + 15)
-		d.text(r, d.px(pad), base, "Medium", 15, osdLabel)
+	headDone = false
+	for _, r := range o.Rows {
 		switch r {
-		case "Clock":
-			if o.GPU {
-				d.value(num(s.GPUClock, 0), "MHz", vx(gx), base, osdGPU)
+		case "fps":
+			d.titleRow(s, W, pad, y, cLabel, cFPS)
+			y += titleH
+		case "graph":
+			drawFrameGraph(img, image.Rect(d.px(pad), d.px(y+3), d.px(W-pad), d.px(y+graphH-5)), s.Frametimes, cGraph)
+			y += graphH
+		default:
+			if len(cols) == 0 || statsRowLabels[r] == "" {
+				continue
 			}
-			if o.CPU {
-				d.value(num(s.CPUClock, 0), "MHz", vx(cx), base, osdCPU)
-			}
-		case "Temp":
-			if o.GPU {
-				d.value(num(s.GPUTemp, 0), "°C", vx(gx), base, hot(s.GPUTemp, hotTempC, osdGPU))
-			}
-			if o.CPU {
-				d.value(num(s.CPUTemp, 0), "°C", vx(cx), base, hot(s.CPUTemp, hotTempC, osdCPU))
-			}
-		case "Power":
-			if o.GPU {
-				d.value(num(s.GPUPower, 0), "W", vx(gx), base, osdGPU)
-			}
-			if o.CPU {
-				d.value(num(s.CPUPower, 0), "W", vx(cx), base, osdCPU)
-			}
-		case "Usage":
-			if o.GPU {
-				d.value(num(s.GPUUsage, 0), "%", vx(gx), base, osdGPU)
-			}
-			if o.CPU {
-				d.value(num(s.CPUUsage, 0), "%", vx(cx), base, osdCPU)
-				if mc := num(s.CPUMaxCore, 0); mc != "" { // busiest core
-					d.value(mc, "%", d.px(cx+90), base, hot(s.CPUMaxCore, hotCoreUse, osdCPU))
+			if !headDone {
+				for _, c := range cols {
+					name := colName[c]
+					if name == "" {
+						name = "—"
+					}
+					tw := d.width(name, "SemiBold", 14.5)
+					d.text(name, d.px(colX[c]+colW[c]/2-6)-tw/2, d.px(y+15), "SemiBold", 14.5, colColor[c])
 				}
+				y += headH
+				headDone = true
 			}
-		case "Memory":
-			mem := func(used, total float64, col float64, c color.NRGBA) {
-				d.value(num(used, 1), "", vx(col), base, c)
-				if t := num(total, 0); t != "" && !math.IsNaN(used) {
-					d.text("of "+t+"GB", vx(col)+d.px(4), base, "Medium", 11.5, dim(c))
-				}
+			base := d.px(y + 15)
+			d.text(statsRowLabels[r], d.px(pad), base, "Medium", 15, cLabel)
+			for _, c := range cols {
+				d.cell(s, o, r, c, d.px(colX[c]+numAt), d.px(colX[c]+90*stretch), base, colColor[c])
 			}
-			if o.GPU {
-				mem(s.GPUMemUsed, s.GPUMemTotal, gx, osdGPU)
-			}
-			if o.CPU {
-				mem(s.RAMUsed, s.RAMTotal, cx, osdCPU)
-			}
+			y += rowH
 		}
-		y += rowH
 	}
 	return img
+}
+
+// titleRow draws the game name on the left and the FPS readout on the right.
+func (d *osd) titleRow(s StatsSample, W, pad, y float64, cLabel, cFPS color.NRGBA) {
+	title := s.Title
+	if title == "" {
+		title = "—"
+	}
+	fpsTxt := num(s.FPS, 0)
+	fpsW := d.width("— FPS", "SemiBold", 14)
+	if fpsTxt != "" {
+		fpsW = d.width(fpsTxt, "Bold", 30) + d.width("FPS", "SemiBold", 12) + d.px(3)
+	}
+	room := d.px(W-pad*2) - fpsW - d.px(10)
+	if d.width(title, "Medium", 14) > room {
+		rs := []rune(title)
+		for len(rs) > 1 && d.width(string(rs)+"…", "Medium", 14) > room {
+			rs = rs[:len(rs)-1]
+		}
+		title = strings.TrimSpace(string(rs)) + "…"
+	}
+	d.text(title, d.px(pad), d.px(y+19), "Medium", 14, cLabel)
+	right := d.px(W - pad)
+	if fpsTxt != "" {
+		fw := d.width("FPS", "SemiBold", 12)
+		d.text("FPS", right-fw, d.px(y+13), "SemiBold", 12, cLabel)
+		nw := d.width(fpsTxt, "Bold", 30)
+		d.text(fpsTxt, right-fw-d.px(3)-nw, d.px(y+25), "Bold", 30, cFPS)
+	} else {
+		d.text("— FPS", right-fpsW, d.px(y+19), "SemiBold", 14, osdMuted)
+	}
+}
+
+// cell draws one row's value in one column. vx is where the number ends,
+// coreX where the CPU's busiest-core figure ends.
+func (d *osd) cell(s StatsSample, o StatsOptions, row, col string, vx, coreX, base int, c color.NRGBA) {
+	gpu := col == "gpu"
+	pick := func(g, cpu float64) float64 {
+		if gpu {
+			return g
+		}
+		return cpu
+	}
+	switch row {
+	case "clock":
+		d.value(num(pick(s.GPUClock, s.CPUClock), 0), "MHz", vx, base, c)
+	case "temp":
+		t, lim := pick(s.GPUTemp, s.CPUTemp), pick(o.HotGPU, o.HotCPU)
+		d.value(num(t, 0), "°C", vx, base, d.hotColor(t, lim, c))
+	case "power":
+		d.value(num(pick(s.GPUPower, s.CPUPower), 0), "W", vx, base, c)
+	case "usage":
+		d.value(num(pick(s.GPUUsage, s.CPUUsage), 0), "%", vx, base, c)
+		if !gpu {
+			if mc := num(s.CPUMaxCore, 0); mc != "" { // busiest core
+				d.value(mc, "%", coreX, base, d.hotColor(s.CPUMaxCore, o.HotCore, c))
+			}
+		}
+	case "memory":
+		used, total := pick(s.GPUMemUsed, s.RAMUsed), pick(s.GPUMemTotal, s.RAMTotal)
+		d.value(num(used, 1), "", vx, base, c)
+		if t := num(total, 0); t != "" && !math.IsNaN(used) {
+			d.text("of "+t+"GB", vx+d.px(4), base, "Medium", 11.5, dim(c))
+		}
+	}
 }
 
 // drawFrameGraph draws recent frame times as a line: flat is smooth, spikes

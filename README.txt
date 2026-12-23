@@ -1,4 +1,4 @@
-ReKapture 2.12
+ReKapture 2.13
 ==============
 
 Instant Replay and screen recording for NVIDIA GPUs, with every setting
@@ -192,10 +192,22 @@ Screenshots
 
 Performance overlay
 - Turn it on under "Shortcuts & overlay" -> Performance overlay, or press
-  Alt + Shift + S. It shows FPS, a frame time graph, and your GPU and CPU
+  Alt + Shift + S (change that key right there, or under Keyboard
+  shortcuts). It shows FPS, a frame time graph, and your GPU and CPU
   clock, temperature, power and usage, plus video memory and RAM, in a
-  corner over your game. Pick what it shows, the corner, size, background,
-  and whether it shows only while playing or all the time.
+  corner over your game.
+- Layouts: Simple (just FPS), Medium (FPS, temperatures, and GPU and CPU
+  usage) or Detailed (everything, the default).
+- "Edit overlay..." opens the editor, with a live preview:
+    Rows and columns: tick what to show, and drag them (or use the arrows)
+      into any order. Changing what shows makes the layout "Custom".
+    Font: the built-in one or a font that comes with Windows.
+    Colors: labels, FPS, GPU, CPU, frame graph, hot values and background.
+    Turns red at: the GPU and CPU temperatures and the busiest CPU core
+      usage where values switch to the hot color (80 °C, 80 °C, 90%).
+    "Reset to default" puts everything back.
+- Also pick the corner, size, background, and whether it shows only while
+  playing or all the time.
 - It never touches the game: no injection, no hooks. FPS comes from Intel
   PresentMon, which reads the frame events Windows already logs. GPU numbers
   come from NVIDIA's own library, CPU and memory from Windows.
