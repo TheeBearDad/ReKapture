@@ -41,15 +41,16 @@ const (
 )
 
 type dock struct {
-	mu        sync.Mutex
-	opts      DockOptions
-	replaySec int
-	colors    [4]string // replay, shot, record, accent
-	replayOn  bool
-	recording bool
-	bufferSec float64
-	antiCheat string // name of a running anti-cheat, or ""
-	peekUntil time.Time
+	host, tickMs uintptr // timer pacing, UI thread
+	mu           sync.Mutex
+	opts         DockOptions
+	replaySec    int
+	colors       [4]string // replay, shot, record, accent
+	replayOn     bool
+	recording    bool
+	bufferSec    float64
+	antiCheat    string // name of a running anti-cheat, or ""
+	peekUntil    time.Time
 
 	onAction    func(act string)     // "save" | "shot" | "record"
 	onPin       func(pinned bool)    // right-click
@@ -176,7 +177,8 @@ func processNames() []string {
 // start begins the 30 fps tick on the host window (UI thread).
 func (d *dock) start(host uintptr) {
 	registerClass("ReKaptureDock", syscall.NewCallback(d.proc), 0)
-	pSetTimer.Call(host, dockTimerID, dockTickMs, 0)
+	d.host = host
+	pace(host, dockTimerID, &d.tickMs, dockTickMs)
 }
 
 func (d *dock) window() uintptr {
@@ -265,6 +267,11 @@ func (d *dock) tick() {
 		dt = dockTickMs * time.Millisecond
 	}
 	d.last = now
+	if o.Enabled {
+		pace(d.host, dockTimerID, &d.tickMs, dockTickMs)
+	} else {
+		pace(d.host, dockTimerID, &d.tickMs, idleTickMs) // off: wake once a second
+	}
 	if !o.Enabled || blocked {
 		d.hide()
 		d.shown, d.dragging, d.pressed = 0, false, ""

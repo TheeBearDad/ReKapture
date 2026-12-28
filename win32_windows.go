@@ -372,3 +372,15 @@ func pickFolder(owner uintptr, start string) (string, bool) {
 	defer pCoTaskMemFree.Call(uintptr(unsafe.Pointer(p)))
 	return windows.UTF16PtrToString(p), true
 }
+
+// idleTickMs is how often a feature's timer wakes while the feature is off
+// (only to notice it being turned on).
+const idleTickMs = 1000
+
+// pace sets a host-window timer's interval if it changed. UI thread only.
+func pace(host, id uintptr, cur *uintptr, ms uintptr) {
+	if host != 0 && *cur != ms {
+		pSetTimer.Call(host, id, ms, 0)
+		*cur = ms
+	}
+}

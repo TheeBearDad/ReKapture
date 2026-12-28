@@ -73,11 +73,12 @@ type StatsInfo struct {
 }
 
 type statsWin struct {
-	mu      sync.Mutex
-	opts    StatsOptions
-	sample  StatsSample
-	info    StatsInfo
-	granted bool // added to Performance Log Users this session
+	host, tickMs uintptr // timer pacing, UI thread
+	mu           sync.Mutex
+	opts         StatsOptions
+	sample       StatsSample
+	info         StatsInfo
+	granted      bool // added to Performance Log Users this session
 
 	frames     *FrameTracker
 	foreground func() ForegroundApp
@@ -108,7 +109,8 @@ func (w *statsWin) start(host uintptr) {
 		r, _, _ := pDefWindowProcW.Call(h, m, wp, lp)
 		return r
 	}), 0)
-	pSetTimer.Call(host, statsTimerID, statsTickMs, 0)
+	w.host = host
+	pace(host, statsTimerID, &w.tickMs, statsTickMs)
 }
 
 // Apply takes new settings. Safe from any goroutine.
@@ -178,6 +180,7 @@ func (w *statsWin) pushInfo() {
 func (w *statsWin) collect(stop chan struct{}) {
 	var nv nvml
 	nv.open()
+	defer nv.close()
 	cpuName := ShortCPUName(registryCPUName())
 	perf := newPerfCounters()
 	defer perf.close()
@@ -228,11 +231,50 @@ type nvml struct {
 	dev                           uintptr
 	name                          string
 	temp, clock, power, util, mem *windows.LazyProc
+	fan, enc, limit               *windows.LazyProc // used by the Performance page
+	shutdown                      *windows.LazyProc
+}
+
+// close ends this NVML session (NVML counts them, so the overlay and the
+// Performance page can each have one).
+func (n *nvml) close() {
+	if n.ok {
+		n.shutdown.Call()
+		n.ok = false
+	}
 }
 
 type gpuReading struct {
 	name                                         string
 	clock, temp, power, usage, memUsed, memTotal float64
+}
+
+// gpuExtra is what the Performance page shows beyond the overlay.
+type gpuExtra struct{ memClock, powerLimit, fan, encoder float64 }
+
+func (n *nvml) extra() gpuExtra {
+	nan := math.NaN()
+	x := gpuExtra{nan, nan, nan, nan}
+	if !n.ok {
+		return x
+	}
+	var v, period uint32
+	if r, _, _ := n.clock.Call(n.dev, 2 /*MEM*/, uintptr(unsafe.Pointer(&v))); r == 0 {
+		x.memClock = float64(v)
+	}
+	if n.limit == nil || n.fan == nil || n.enc == nil {
+		return x
+	}
+	if r, _, _ := n.limit.Call(n.dev, uintptr(unsafe.Pointer(&v))); r == 0 && v > 0 {
+		x.powerLimit = float64(v) / 1000
+	}
+	if r, _, _ := n.fan.Call(n.dev, uintptr(unsafe.Pointer(&v))); r == 0 {
+		x.fan = float64(v)
+	}
+	if r, _, _ := n.enc.Call(n.dev, uintptr(unsafe.Pointer(&v)), uintptr(unsafe.Pointer(&period))); r == 0 {
+		x.encoder = float64(v)
+	}
+	return x
 }
 
 func (n *nvml) open() {
@@ -260,6 +302,13 @@ func (n *nvml) open() {
 	n.name = ShortGPUName(strings.TrimRight(string(buf), "\x00"))
 	n.temp, n.clock, n.power = dll.NewProc("nvmlDeviceGetTemperature"), dll.NewProc("nvmlDeviceGetClockInfo"), dll.NewProc("nvmlDeviceGetPowerUsage")
 	n.util, n.mem = dll.NewProc("nvmlDeviceGetUtilizationRates"), dll.NewProc("nvmlDeviceGetMemoryInfo")
+	n.fan, n.enc, n.limit = dll.NewProc("nvmlDeviceGetFanSpeed"), dll.NewProc("nvmlDeviceGetEncoderUtilization"), dll.NewProc("nvmlDeviceGetEnforcedPowerLimit")
+	for _, p := range []**windows.LazyProc{&n.fan, &n.enc, &n.limit} {
+		if (*p).Find() != nil { // an old driver: that reading stays empty
+			*p = nil
+		}
+	}
+	n.shutdown = dll.NewProc("nvmlShutdown")
 	n.ok = true
 	log.Printf("stats: reading %s through NVML", n.name)
 }
@@ -721,10 +770,12 @@ func (w *statsWin) tick() {
 	o := w.opts
 	s := w.sample
 	w.mu.Unlock()
-	if !o.Enabled { // off: no work at all
+	if !o.Enabled { // off: no work, and wake only once a second
 		w.hide()
+		pace(w.host, statsTimerID, &w.tickMs, idleTickMs)
 		return
 	}
+	pace(w.host, statsTimerID, &w.tickMs, statsTickMs)
 	fg := ForegroundApp{}
 	if w.foreground != nil {
 		fg = w.foreground()

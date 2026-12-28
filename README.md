@@ -23,6 +23,7 @@ Windows may say "Windows protected your PC" because ReKapture isn't code-signed.
 - **Every setting unlocked.** Resolution, aspect ratio (including 9:16 vertical), 30–240 fps, H.264, HEVC or AV1, bitrate up to 300 Mbps, and every NVENC preset.
 - **Smart audio.** Game audio, Discord and your mic can each go on their own track, with an everything-mixed track first so clips play right anywhere. You can also leave Discord out entirely.
 - **Screenshots.** Alt+Shift+F1 (or a controller button combo) saves a full-resolution PNG or JPG of exactly what's on your screen, game effects and other apps' overlays included.
+- **Performance page.** Live GPU, CPU and memory readings with graphs of highs and lows, plus what ReKapture itself uses. Sensors are read only while the page is open.
 - **Performance overlay.** FPS, frame times, GPU and CPU clock, temperature, power and usage, and memory, in a corner over your game. Simple, Medium or Detailed layouts, and an editor for row order, fonts, colors and hot limits. No injection or hooks: FPS from Intel PresentMon (Windows event tracing), GPU from NVML, CPU temperature and power from HWiNFO or LibreHardwareMonitor when running.
 - **Screen switching.** Notices when you change screens (TV ↔ ultrawide), asks once what to record at, and remembers it per screen. Sizes too big for the codec are scaled down instead of failing.
 - **Blocked apps.** Programs ReKapture never captures: while one is in front, capture stops and the replay buffer is thrown away.

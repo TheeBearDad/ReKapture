@@ -31,7 +31,7 @@ import (
 //go:embed ui/index.html
 var indexHTML string
 
-const appVersion = "2.13.2"
+const appVersion = "2.14.0"
 
 const (
 	wmClose     = 0x0010
@@ -829,6 +829,12 @@ func (a *App) bind() {
 	w.Bind("glDockAntiCheat", func() string { return dk.AntiCheat() })
 	w.Bind("glDockPeek", func() { dk.Peek(5 * time.Second) })
 	w.Bind("glScreenChoice", a.chooseScreenResolution)
+	pm.visible = func() bool {
+		v, _, _ := pIsWindowVisible.Call(a.hwnd)
+		ic, _, _ := pIsIconic.Call(a.hwnd)
+		return v != 0 && ic == 0
+	}
+	w.Bind("glPerf", func() *PerfSample { return pm.Sample() })
 	w.Bind("glStatsInfo", func() StatsInfo { return sw.Info() })
 	w.Bind("glStatsPreview", func(s Settings) string {
 		i := sw.Info()

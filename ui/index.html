@@ -336,6 +336,57 @@ dialog.sted{width:min(920px,95vw);max-height:92vh}
 .sted-hot span{display:flex;align-items:center;gap:6px;color:var(--muted)}
 .sted-hot input{width:64px}
 .share-foot .grow{flex:1}
+/* performance page */
+.page#p-perf{max-width:1040px}
+.pf-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.pf-bar .grow{flex:1}
+.pf-state{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);min-width:170px}
+.pf-state i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.pf-state.on i{background:var(--green)}
+.pf-state.on{color:var(--text)}
+.pf-note{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:6px;background:var(--panel);font-size:14px;color:var(--text)}
+.pf-cards{display:flex;flex-direction:column;gap:14px}
+.pf-card{background:var(--panel);border:1px solid var(--line);padding:16px 18px 14px;--c:var(--green)}
+.pf-card header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:12px}
+.pf-card h2{font:600 18px/1.2 var(--fc);margin:0;display:flex;align-items:center;gap:10px}
+.pf-card h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.pf-card h2 .nm{color:var(--muted);font-weight:500}
+.pf-big{text-align:right;line-height:1}
+.pf-big strong{font:600 30px/1 var(--fc);font-variant-numeric:tabular-nums}
+.pf-big span{font:500 15px var(--fc);color:var(--muted);margin-left:3px}
+.pf-big small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.pf-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,1fr);gap:18px;align-items:start}
+.pf-chart{position:relative;height:210px;border-radius:6px;background:var(--black);border:1px solid var(--line)}
+.pf-chart canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pf-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;pointer-events:none;text-align:center;padding:0 20px}
+.pf-tip{position:absolute;top:8px;pointer-events:none;background:var(--raised);border:1px solid var(--line2);border-radius:6px;padding:5px 9px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.pf-tip b{font:600 15px var(--fc);font-variant-numeric:tabular-nums}
+.pf-tip span{color:var(--muted);margin-left:6px}
+.pf-tab{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.pf-tab th{font-weight:500;color:var(--muted);font-size:12px;text-align:right;padding:0 6px 6px}
+.pf-tab th:first-child,.pf-tab td:first-child{text-align:left}
+.pf-tab td{padding:5px 6px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+.pf-tab td:first-child{white-space:normal}
+.pf-tab td:first-child small{display:block;color:var(--dim);font-size:12px}
+.pf-tab tbody tr{cursor:pointer}
+.pf-tab tbody tr:hover td{background:rgba(255,255,255,.025)}
+.pf-tab tbody tr[aria-pressed=true] td{background:var(--raised)}
+.pf-tab tbody tr[aria-pressed=true] td:first-child{box-shadow:inset 3px 0 0 var(--c)}
+.pf-tab tbody tr:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.pf-tab td.now{color:var(--text);font-weight:600}
+.pf-tab td.lo,.pf-tab td.hi,.pf-tab td.av{color:var(--muted)}
+.pf-tab tr.none td{color:var(--dim)}
+.pf-tab .u{color:var(--dim);font-size:12px;margin-left:2px;font-weight:400}
+.pf-extra{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.pf-extra h3{font:600 13px var(--fc);color:var(--muted);margin:0 0 8px;letter-spacing:.2px}
+.pf-cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(14px,1fr));gap:3px;height:44px;align-items:end}
+.pf-cores i{display:block;background:var(--c);border-radius:2px 2px 0 0;min-height:2px;opacity:.9}
+.pf-coreslot{height:44px;display:flex;align-items:flex-end;background:var(--black);border-radius:2px}
+.pf-coreslot i{width:100%}
+.pf-parts{max-width:640px}
+.pf-parts td:first-child{font-weight:500}
+.pf-foot{margin-top:14px}
+@media (max-width:860px){.pf-body{grid-template-columns:1fr}}
 .sted-opt{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:14px;cursor:pointer}
 .sted-opt input:disabled+span{opacity:.45}
 .sthk{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -382,6 +433,7 @@ dialog.sted{width:min(920px,95vw);max-height:92vh}
     </div>
     <nav class="nav" aria-label="Sections">
       <button data-page="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+      <button data-page="perf"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></svg><span>Performance</span></button>
       <button data-page="video"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="14" height="14" rx="2"/><path d="M16.5 10l5-3v10l-5-3"/></svg><span>Video</span></button>
       <button data-page="audio"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Audio</span></button>
       <button data-page="replay"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg><span>Replay &amp; saving</span></button>
@@ -456,6 +508,21 @@ dialog.sted{width:min(920px,95vw);max-height:92vh}
     </section>
 
     <!-- VIDEO -->
+    <section class="page" id="p-perf" aria-labelledby="h-perf">
+      <h1 id="h-perf">Performance</h1>
+      <p class="lede">Your GPU, CPU and memory, and what ReKapture itself is using. Sensors are read once a second, only while this page is open.</p>
+      <div class="pf-bar">
+        <span class="pf-state" id="pfState" aria-live="polite"><i></i><span></span></span>
+        <div class="seg" id="pfRange" role="group" aria-label="Time shown"><button data-v="60">1 min</button><button data-v="300">5 min</button><button data-v="900">15 min</button><button data-v="1800">30 min</button></div>
+        <span class="grow"></span>
+        <button class="btn small" id="pfPause">Pause</button>
+        <button class="btn small" id="pfClear">Clear</button>
+      </div>
+      <p class="pf-note" id="pfNote" hidden>CPU temperature and power need HWiNFO or LibreHardwareMonitor running. <button class="link" id="pfHow">How to set it up</button></p>
+      <div id="pfCards" class="pf-cards"></div>
+      <p class="hint pf-foot">Click a sensor in a table to graph it. Low, high and average cover the time shown. Readings stop when you leave this page, hide the window or minimize it, so it costs nothing the rest of the time.</p>
+    </section>
+
     <section class="page" id="p-video" aria-labelledby="h-video">
       <h1 id="h-video">Video</h1>
       <p class="lede">Changes apply right away. Changing these restarts the replay buffer.</p>
@@ -982,6 +1049,12 @@ if(!native){
   window.glPendingScreen=async()=>null;
   window.glStatsInfo=async()=>({fps:"permission",sensors:"none",gpu:"RTX 5080",cpu:"i9-14900K"});
   window.glStatsPreview=async s=>{ try{ const r=await fetch("http://127.0.0.1:8099/preview",{method:"POST",body:JSON.stringify(s)}); return await r.text(); }catch(e){ return "file:///tmp/osd/stats-full.png"; } };
+  let mockT=0;
+  window.glPerf=async()=>{ mockT++; const w=(a,b,p)=>a+b*Math.sin(mockT/p)+Math.random()*b*.2; const cores=Array.from({length:32},(_,i)=>Math.max(0,Math.min(100,w(20+(i%8)*6,15,7+i))));
+    return {t:Date.now(),sensors:window.__mockSensors||"hwinfo",gpu:{name:"RTX 5080",temp:w(58,8,40),usage:w(70,25,25),clock:w(2600,120,30),memClock:15001,power:w(240,90,25),powerLimit:360,vramUsed:w(9.8,0.6,60),vramTotal:16,fan:w(45,10,50),encoder:w(6,2,9)},
+      cpu:{name:"i9-14900K",temp:window.__mockSensors==="none"?null:w(68,10,30),usage:w(18,8,12),maxCore:Math.max(...cores),clock:w(5500,200,20),power:window.__mockSensors==="none"?null:w(130,40,30),cores},
+      ramUsed:w(20.4,.5,80),ramTotal:32,app:{name:"ReKapture",count:9,cpu:w(1.6,.6,10),memMB:w(410,8,60)},
+      parts:[{name:"ReKapture",count:1,cpu:w(.3,.1,9),memMB:48},{name:"App window",count:6,cpu:w(.6,.3,8),memMB:170},{name:"Capture and encoding",count:1,cpu:w(.7,.2,11),memMB:190},{name:"FPS counter",count:1,cpu:.1,memMB:6}]}; };
   window.glStatsFonts=async()=>[{id:"barlow",name:"Barlow Semi Condensed (built in)"},{id:"bahnschrift",name:"Bahnschrift"},{id:"segoe",name:"Segoe UI"},{id:"verdana",name:"Verdana"}];
   window.glGrantFPS=async()=>setTimeout(()=>{ window.__glStatsInfo({...STATS_INFO,fps:"signout"}); window.__glGrantDone(""); },400);
   window.glScreenChoice=async(c,rem,never)=>{ const s={...S}; if(c) s.resolution=c; if(rem&&SCR){ s.screenResolutions={...(s.screenResolutions||{}),[SCR.screen]:s.resolution}; if(SCR.prevScreen&&!s.screenResolutions[SCR.prevScreen]) s.screenResolutions[SCR.prevScreen]=SCR.current; } if(never) s.screenPrompt=false; window.__mockAnswer=[c,rem,never]; return {settings:s,error:""}; };
@@ -1226,6 +1299,172 @@ window.__glStatsInfo=i=>{ STATS_INFO=i||STATS_INFO; renderStats(); };
 window.__glGrantDone=m=>{ if(m) flash(m,true); else flash("Done. Sign out of Windows and back in to start the FPS counter."); renderStats(); };
 $("#sensorNote").addEventListener("click",e=>{ const a=e.target.closest("[data-url]"); if(!a) return; e.preventDefault(); try{ glOpenURL(a.dataset.url); }catch(x){} });
 
+/* ---------- performance page ---------- */
+// Colors: the validated categorical slots for dark surfaces (aqua, blue,
+// orange) plus a neutral for memory. Each chart draws one series.
+const PF_CARDS=[
+  {id:"gpu",title:"GPU",color:"#00a888",name:s=>s.gpu.name,metrics:[
+    {k:"temp",label:"Temperature",unit:"°C",dp:0,get:s=>s.gpu.temp},
+    {k:"usage",label:"Usage",unit:"%",dp:0,pct:1,get:s=>s.gpu.usage},
+    {k:"power",label:"Power",unit:"W",dp:0,get:s=>s.gpu.power,sub:s=>s.gpu.powerLimit!=null?`Limit ${Math.round(s.gpu.powerLimit)} W`:""},
+    {k:"clock",label:"Clock",unit:"MHz",dp:0,get:s=>s.gpu.clock},
+    {k:"memClock",label:"Mem clock",unit:"MHz",dp:0,get:s=>s.gpu.memClock},
+    {k:"vram",label:"VRAM",unit:"GB",dp:1,get:s=>s.gpu.vramUsed,max:s=>s.gpu.vramTotal,sub:s=>s.gpu.vramTotal!=null?`of ${Math.round(s.gpu.vramTotal)} GB`:""},
+    {k:"fan",label:"Fan",unit:"%",dp:0,pct:1,get:s=>s.gpu.fan},
+    {k:"enc",label:"Video encoder",unit:"%",dp:0,pct:1,get:s=>s.gpu.encoder,sub:()=>"Used by recording"}]},
+  {id:"cpu",title:"CPU",color:"#338ced",name:s=>s.cpu.name,metrics:[
+    {k:"temp",label:"Temperature",unit:"°C",dp:0,get:s=>s.cpu.temp,needs:1},
+    {k:"usage",label:"Usage",unit:"%",dp:0,pct:1,get:s=>s.cpu.usage},
+    {k:"maxCore",label:"Busiest core",unit:"%",dp:0,pct:1,get:s=>s.cpu.maxCore},
+    {k:"power",label:"Power",unit:"W",dp:0,get:s=>s.cpu.power,needs:1},
+    {k:"clock",label:"Clock",unit:"MHz",dp:0,get:s=>s.cpu.clock}]},
+  {id:"mem",title:"Memory",color:"#9aa3a9",name:s=>s.ramTotal!=null?`${Math.round(s.ramTotal)} GB`:"",metrics:[
+    {k:"ram",label:"RAM in use",unit:"GB",dp:1,get:s=>s.ramUsed,max:s=>s.ramTotal,sub:s=>s.ramTotal!=null&&s.ramUsed!=null?`${Math.round(100*s.ramUsed/s.ramTotal)}% of ${Math.round(s.ramTotal)} GB`:""}]},
+  {id:"app",title:"ReKapture itself",color:"#e76624",name:()=>"",metrics:[
+    {k:"cpu",label:"CPU",unit:"%",dp:1,get:s=>s.app.cpu,sub:()=>"Share of your whole CPU"},
+    {k:"mem",label:"Memory",unit:"MB",dp:0,get:s=>s.app.memMB}]},
+];
+const PF={hist:[],range:300,paused:false,sel:{gpu:"temp",cpu:"usage",mem:"ram",app:"cpu"},timer:0,last:0,hover:{}};
+const pfV=v=>v==null||!isFinite(v)? null : +v;
+function pfFmt(v,m){ if(v==null) return "—"; const d=(m.unit==="W"&&v<10)? 1 : m.dp; return v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function pfWindow(){ const end=PF.hist.length? PF.hist[PF.hist.length-1].t : Date.now(); return PF.hist.filter(s=>s.t>end-PF.range*1000); }
+function pfStats(list,m){ let lo=null,hi=null,sum=0,n=0;
+  for(const s of list){ const v=pfV(m.get(s)); if(v==null) continue; lo=lo==null||v<lo? v:lo; hi=hi==null||v>hi? v:hi; sum+=v; n++; }
+  return {lo,hi,avg:n? sum/n : null,n}; }
+function pfWanted(){ return $("#p-perf").classList.contains("on") && !document.hidden && !PF.paused; }
+async function pfTick(){
+  PF.timer=0;
+  if(!pfWanted()){ renderPfState(); return; }
+  try{ const s=await glPerf(); if(s&&s.t&&s.t!==PF.last){ PF.last=s.t; PF.hist.push(s); const cut=s.t-1800*1000; while(PF.hist.length&&PF.hist[0].t<cut) PF.hist.shift(); } }catch(e){}
+  renderPerf();
+  if(pfWanted()) PF.timer=setTimeout(pfTick,1000);
+}
+function pfKick(){ if(!PF.timer&&pfWanted()) pfTick(); else renderPfState(); }
+function renderPfState(){
+  const on=pfWanted(), el=$("#pfState");
+  el.classList.toggle("on",on&&PF.hist.length>0);
+  el.querySelector("span").textContent= PF.paused? "Paused" : !on? "Not reading" : PF.hist.length? "Reading every second" : "Starting…";
+  $("#pfPause").textContent=PF.paused? "Resume" : "Pause";
+  $$("#pfRange button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===PF.range));
+}
+function pfBuild(){
+  const box=$("#pfCards"); if(box.children.length) return;
+  box.innerHTML=PF_CARDS.map(c=>`<article class="pf-card cut" id="pf-${c.id}" style="--c:${c.color}" aria-labelledby="pfh-${c.id}">
+    <header><h2 id="pfh-${c.id}">${c.title} <span class="nm"></span></h2><div class="pf-big"><strong>—</strong><span></span><small></small></div></header>
+    <div class="pf-body">
+      <div class="pf-chart"><canvas aria-hidden="true"></canvas><div class="pf-empty">Waiting for the first reading…</div><div class="pf-tip" hidden></div></div>
+      <table class="pf-tab"><thead><tr><th scope="col">Sensor</th><th scope="col">Now</th><th scope="col">Low</th><th scope="col">High</th><th scope="col">Avg</th></tr></thead>
+      <tbody>${c.metrics.map(m=>`<tr tabindex="0" role="button" data-m="${m.k}" aria-pressed="false"><td>${m.label}<small></small></td><td class="now"></td><td class="lo"></td><td class="hi"></td><td class="av"></td></tr>`).join("")}</tbody></table>
+    </div>
+    ${c.id==="cpu"? `<div class="pf-extra"><h3 id="pfcores-h">Each core now</h3><div class="pf-cores" role="img" aria-labelledby="pfcores-h"></div></div>`:""}
+    ${c.id==="app"? `<div class="pf-extra"><h3>Where it goes</h3><table class="pf-tab pf-parts"><thead><tr><th scope="col">Part</th><th scope="col">CPU now</th><th scope="col">CPU avg</th><th scope="col">Memory</th></tr></thead><tbody></tbody></table>
+      <p class="hint">Capture and encoding is FFmpeg recording your screen for Instant Replay; most of its work runs on the GPU's video encoder. App window is this window, so its share includes drawing this page.</p></div>`:""}
+  </article>`).join("");
+  PF_CARDS.forEach(c=>{
+    const card=$("#pf-"+c.id);
+    const pick=tr=>{ if(!tr) return; PF.sel[c.id]=tr.dataset.m; renderPerf(); };
+    card.querySelector("tbody").addEventListener("click",e=>pick(e.target.closest("tr[data-m]")));
+    card.querySelector("tbody").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pick(e.target.closest("tr[data-m]")); } });
+    const cv=card.querySelector("canvas");
+    cv.addEventListener("pointermove",e=>{ const r=cv.getBoundingClientRect(); PF.hover[c.id]=(e.clientX-r.left)/r.width; pfDraw(c); });
+    cv.addEventListener("pointerleave",()=>{ delete PF.hover[c.id]; pfDraw(c); });
+  });
+}
+function renderPerf(){
+  pfBuild(); renderPfState();
+  const last=PF.hist[PF.hist.length-1], win=pfWindow();
+  $("#pfNote").hidden=!(last&&last.sensors==="none");
+  PF_CARDS.forEach(c=>{
+    const card=$("#pf-"+c.id), selM=c.metrics.find(m=>m.k===PF.sel[c.id])||c.metrics[0];
+    card.querySelector(".nm").textContent=last? c.name(last)||"" : "";
+    card.querySelectorAll("tbody tr[data-m]").forEach(tr=>{
+      const m=c.metrics.find(x=>x.k===tr.dataset.m), st=pfStats(win,m), now=last? pfV(m.get(last)) : null;
+      tr.cells[1].innerHTML=now==null? "—" : `${pfFmt(now,m)}<span class="u">${m.unit}</span>`; // the unit once per row
+      tr.cells[2].textContent=pfFmt(st.lo,m); tr.cells[3].textContent=pfFmt(st.hi,m); tr.cells[4].textContent=pfFmt(st.avg,m);
+      const sub=last&&m.sub? m.sub(last) : (m.needs&&last&&now==null? "Needs HWiNFO or LibreHardwareMonitor" : "");
+      tr.cells[0].querySelector("small").textContent=sub;
+      tr.classList.toggle("none",!!last&&st.n===0);
+      tr.setAttribute("aria-pressed",m===selM);
+      tr.setAttribute("aria-label",`${m.label}: now ${pfFmt(now,m)} ${m.unit}, low ${pfFmt(st.lo,m)}, high ${pfFmt(st.hi,m)}, average ${pfFmt(st.avg,m)}. Show on the graph.`);
+    });
+    const big=card.querySelector(".pf-big"), now=last? pfV(selM.get(last)) : null;
+    big.querySelector("strong").textContent=pfFmt(now,selM); big.querySelector("span").textContent=now==null? "" : selM.unit;
+    big.querySelector("small").textContent=`${selM.label} now`;
+    if(c.id==="cpu"){ const cores=(last&&last.cpu.cores)||[], el=card.querySelector(".pf-cores");
+      if(el.children.length!==cores.length){ el.innerHTML=cores.map(()=>'<div class="pf-coreslot"><i></i></div>').join(""); el.style.gridTemplateColumns=`repeat(${cores.length||1},minmax(0,1fr))`; }
+      el.querySelectorAll("i").forEach((i,n)=>{ const v=pfV(cores[n])||0; i.style.height=Math.max(2,v)+"%"; });
+      const busy=cores.reduce((a,v)=>Math.max(a,pfV(v)||0),0);
+      el.setAttribute("aria-label",cores.length? `${cores.length} cores, the busiest at ${Math.round(busy)}%` : "No core readings yet");
+      card.querySelector("#pfcores-h").textContent=cores.length? `Each core now (${cores.length})` : "Each core now"; }
+    if(c.id==="app"){ const tb=card.querySelector(".pf-parts tbody"), parts=(last&&last.parts)||[];
+      tb.innerHTML=parts.map(p=>{ const avgs=win.map(s=>(s.parts||[]).find(x=>x.name===p.name)).filter(x=>x&&x.cpu!=null).map(x=>x.cpu);
+        const avg=avgs.length? avgs.reduce((a,b)=>a+b,0)/avgs.length : null; const f=v=>v==null? "—" : `${v.toFixed(1)}<span class="u">%</span>`;
+        return `<tr><td>${esc(p.name)}${p.count>1?` <small>${p.count} processes</small>`:""}</td><td>${f(p.cpu)}</td><td>${f(avg)}</td><td>${Math.round(p.memMB)}<span class="u">MB</span></td></tr>`; }).join(""); }
+    pfDraw(c);
+  });
+}
+// pfDraw draws one card's chart: the chosen sensor over the time shown,
+// dashed lines at its low and high, and a crosshair readout on hover.
+function pfDraw(c){
+  const card=$("#pf-"+c.id); if(!card) return;
+  const cv=card.querySelector("canvas"), box=cv.parentElement, m=c.metrics.find(x=>x.k===PF.sel[c.id])||c.metrics[0];
+  const dpr=window.devicePixelRatio||1, W=box.clientWidth, H=box.clientHeight;
+  if(!W||!H) return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const win=pfWindow(), pts=win.map(s=>({t:s.t,v:pfV(m.get(s))})), have=pts.filter(p=>p.v!=null);
+  const empty=card.querySelector(".pf-empty"), tip=card.querySelector(".pf-tip");
+  empty.hidden=have.length>0;
+  if(PF.hist.length&&!have.length) empty.textContent=m.needs? "No reading. Start HWiNFO or LibreHardwareMonitor to see this." : "No reading for this sensor on your PC.";
+  else if(!PF.hist.length) empty.textContent="Waiting for the first reading…";
+  if(!have.length){ tip.hidden=true; return; }
+  const st=pfStats(win,m);
+  const L=44,R=12,T=14,B=22, pw=W-L-R, ph=H-T-B;
+  const end=win[win.length-1].t, start=end-PF.range*1000;
+  const cap=m.max? pfV(m.max(win[win.length-1])) : null; // memory: the full size
+  let ymax=m.pct? 100 : cap||Math.max(1,st.hi*1.15); if(!m.pct&&!cap){ const e=Math.pow(10,Math.floor(Math.log10(ymax))); ymax=Math.ceil(ymax/(e/2))*(e/2); }
+  const X=t=>L+(t-start)/(end-start||1)*pw, Y=v=>T+ph-(v/ymax)*ph;
+  const muted=getComputedStyle(document.body).getPropertyValue("--muted").trim()||"#8C949A";
+  g.font="11px "+getComputedStyle(document.body).getPropertyValue("--f"); g.textBaseline="middle";
+  // grid
+  for(let i=0;i<=2;i++){ const v=ymax*i/2, y=Y(v); g.strokeStyle="rgba(255,255,255,.06)"; g.lineWidth=1; g.beginPath(); g.moveTo(L,Math.round(y)+.5); g.lineTo(W-R,Math.round(y)+.5); g.stroke();
+    g.fillStyle=muted; g.textAlign="right"; g.fillText(`${v>=100||v===0? Math.round(v) : +v.toFixed(1)}${i===2? " "+m.unit:""}`,L-6,y); }
+  g.textAlign="left"; g.textBaseline="alphabetic"; g.fillText(PF.range>=120? `${PF.range/60} min ago` : `${PF.range} s ago`,L,H-6);
+  g.textAlign="right"; g.fillText("now",W-R,H-6);
+  // area + line, broken where readings stopped
+  const segs=[]; let cur=[];
+  pts.forEach((p,i)=>{ const gap=i>0&&p.t-pts[i-1].t>2500; if(p.v==null||gap){ if(cur.length) segs.push(cur); cur=[]; } if(p.v!=null) cur.push(p); });
+  if(cur.length) segs.push(cur);
+  segs.forEach(sg=>{ g.beginPath(); sg.forEach((p,i)=>i? g.lineTo(X(p.t),Y(p.v)) : g.moveTo(X(p.t),Y(p.v)));
+    g.strokeStyle=c.color; g.lineWidth=2; g.lineJoin="round"; g.lineCap="round"; g.stroke();
+    if(sg.length>1){ g.lineTo(X(sg[sg.length-1].t),Y(0)); g.lineTo(X(sg[0].t),Y(0)); g.closePath(); g.globalAlpha=.12; g.fillStyle=c.color; g.fill(); g.globalAlpha=1; }
+    else { g.fillStyle=c.color; g.beginPath(); g.arc(X(sg[0].t),Y(sg[0].v),3,0,7); g.fill(); } });
+  // low / high
+  g.setLineDash([4,4]); g.lineWidth=1; g.strokeStyle="rgba(236,239,241,.35)"; g.fillStyle="#ECEFF1"; g.textAlign="left";
+  const lbl=(v,txt,above)=>{ const y=Math.round(Y(v))+.5; g.beginPath(); g.moveTo(L,y); g.lineTo(W-R,y); g.stroke(); g.textBaseline=above? "bottom":"top"; g.fillText(`${txt} ${pfFmt(v,m)} ${m.unit}`,L+6,above? y-2 : y+2); };
+  if(st.hi!=null) lbl(st.hi,"High",true);
+  if(st.lo!=null&&Math.abs(Y(st.lo)-Y(st.hi))>14) lbl(st.lo,"Low",false);
+  g.setLineDash([]);
+  // hover
+  const hx=PF.hover[c.id];
+  if(hx==null){ tip.hidden=true; return; }
+  const tx=start+(hx*W-L)/pw*(end-start);
+  let best=null; for(const p of have){ if(!best||Math.abs(p.t-tx)<Math.abs(best.t-tx)) best=p; }
+  const x=X(best.t), y=Y(best.v);
+  g.strokeStyle="rgba(236,239,241,.5)"; g.beginPath(); g.moveTo(Math.round(x)+.5,T); g.lineTo(Math.round(x)+.5,T+ph); g.stroke();
+  g.fillStyle=getComputedStyle(document.body).getPropertyValue("--black").trim()||"#050606"; g.beginPath(); g.arc(x,y,6,0,7); g.fill();
+  g.fillStyle=c.color; g.beginPath(); g.arc(x,y,4,0,7); g.fill();
+  const ago=Math.round((end-best.t)/1000);
+  tip.innerHTML=`<b>${pfFmt(best.v,m)} ${m.unit}</b><span>${ago<1? "now" : ago<60? ago+" s ago" : Math.floor(ago/60)+" min "+(ago%60)+" s ago"}</span>`;
+  tip.hidden=false; const tw=tip.offsetWidth; tip.style.left=Math.min(W-tw-6,Math.max(6,x+10))+"px";
+}
+$("#pfRange").addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; PF.range=+b.dataset.v; renderPerf(); });
+$("#pfPause").onclick=()=>{ PF.paused=!PF.paused; pfKick(); renderPerf(); };
+$("#pfClear").onclick=()=>{ PF.hist=[]; PF.last=0; renderPerf(); flash("Performance history cleared"); };
+$("#pfHow").onclick=()=>{ go("keys"); const n=$("#sensorNote"); if(n) n.scrollIntoView({block:"center"}); };
+document.addEventListener("visibilitychange",pfKick);
+window.addEventListener("resize",()=>{ if($("#p-perf").classList.contains("on")) PF_CARDS.forEach(pfDraw); });
+
 /* ---------- overlay editor ---------- */
 const ARROW={up:'<svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg>',down:'<svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>'};
 let stFonts=null, stDrag=null, stFocus=null; // stFocus: [list id, row index, arrow] to focus after a move
@@ -1451,6 +1690,7 @@ window.__glGames=g=>{ if(!S) return; S.games=g||[]; renderSources(); render(); }
 function go(p){ const navP = p==="edit"? "home" : p; $$(".nav button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.page===navP)); $$(".nav button[aria-current]").forEach(b=>b.setAttribute("aria-current","page"));
   $$(".page").forEach(s=>s.classList.toggle("on",s.id==="p-"+p)); $("#main").scrollTop=0;
   if(p==="video"||p==="audio") refreshSources();
+  if(p==="perf") pfKick();
   if(p==="keys"&&window.glDockAntiCheat) Promise.resolve(glDockAntiCheat()).then(n=>window.__glDockAC(n)).catch(()=>{});
   if(p==="keys"&&window.glStatsInfo) Promise.resolve(glStatsInfo()).then(i=>window.__glStatsInfo(i)).catch(()=>{}); }
 

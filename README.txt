@@ -1,4 +1,4 @@
-ReKapture 2.13
+ReKapture 2.14
 ==============
 
 Instant Replay and screen recording for NVIDIA GPUs, with every setting
@@ -189,6 +189,21 @@ Screenshots
   sent as a high-quality JPG.
 - With HDR turned on in Windows, screenshots are saved in standard (SDR)
   color, so very bright highlights can look flatter than on screen.
+
+Performance page
+- Click Performance in the left menu to see your GPU (temperature, usage,
+  power, clock, memory clock, VRAM, fan, video encoder), CPU (temperature,
+  usage, busiest core, power, clock, each core), RAM, and what ReKapture
+  itself is using (CPU and memory, split into the app, its window, capture
+  and the FPS counter).
+- Each card graphs one sensor with its low and high marked; click a sensor
+  in the table to graph it. Pick 1, 5, 15 or 30 minutes. Pause and Clear
+  are at the top.
+- Sensors are read once a second only while this page is open and the
+  window is on screen. Leave the page, hide or minimize the window, and
+  reading stops within a few seconds. History is kept until ReKapture closes.
+- CPU temperature and power come from HWiNFO or LibreHardwareMonitor, the
+  same as the overlay (see below).
 
 Performance overlay
 - Turn it on under "Shortcuts & overlay" -> Performance overlay, or press
